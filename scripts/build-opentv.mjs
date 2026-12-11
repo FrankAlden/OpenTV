@@ -142,9 +142,15 @@ try {
   expect(result.status === 0, result.error?.message || result.stderr || "无法应用 OpenTV 补丁。");
   const changes = new Map(changedFiles.map(file => [file, fs.readFileSync(path.join(scratch, file), "utf8")]));
   const openTv = buildArchive(original, changes);
-  expect(sha256(openTv) === "3fd74a80379877928bafd0d019ee8227a7d8425475d9457142487e2ff0aa9e45", "构建的 app.asar 与已验证版本不匹配。");
+  expect(sha256(openTv) === "5a437ffb2c8cd8c60e3b80bc5722892bcfb6cd57a119e60ab02a3239420242ed", "构建的 app.asar 与已验证版本不匹配。");
   fs.mkdirSync(path.join(output, "resources"), { recursive: true });
-  fs.copyFileSync(path.join(upstream, "TVBox Desktop.exe"), path.join(output, "OpenTV.exe"));
+  const executable = path.join(output, "OpenTV.exe");
+  fs.copyFileSync(path.join(upstream, "TVBox Desktop.exe"), executable);
+  const iconUpdate = spawnSync("powershell.exe", [
+    "-NoProfile", "-NonInteractive", "-File", path.join(root, "scripts", "set-windows-icon.ps1"),
+    "-ExecutablePath", executable, "-IconPath", path.join(root, "assets", "opentv.ico")
+  ], { encoding: "utf8", windowsHide: true });
+  expect(iconUpdate.status === 0, iconUpdate.error?.message || iconUpdate.stderr || "无法更新 Windows 程序图标。");
   for (const file of fs.readdirSync(upstream, { withFileTypes: true })) {
     if (!file.isFile()) continue;
     if (/\.(dll|pak|dat|bin)$/i.test(file.name) || /^(?:LICENSE\.electron\.txt|LICENSES\.chromium\.html|vk_swiftshader_icd\.json)$/.test(file.name)) {

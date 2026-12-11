@@ -1,5 +1,5 @@
 diff --git a/out/main/index.js b/out/main/index.js
-index 8809db1..5d6d30c 100644
+index 8809db1..b6ba56e 100644
 --- a/out/main/index.js
 +++ b/out/main/index.js
 @@ -2962,17 +2962,20 @@ function redirectUserData() {
@@ -25,6 +25,21 @@ index 8809db1..5d6d30c 100644
      autoHideMenuBar: true,
      webPreferences: {
        preload: node_path.join(__dirname, "../preload/index.js"),
+@@ -2984,6 +2987,14 @@ async function createWindow() {
+       webSecurity: false
+     }
+   });
++  if (process.platform === "win32") {
++    mainWindow.setAppDetails({
++      appId: "com.tvbox.desktop",
++      appIconPath: node_path.join(process.resourcesPath, "opentv.ico"),
++      relaunchCommand: '"' + process.execPath + '"',
++      relaunchDisplayName: "OpenTV"
++    });
++  }
+   mainWindow.on("ready-to-show", () => mainWindow?.show());
+   let resizeTimer = null;
+   mainWindow.on("resize", () => {
 diff --git a/out/renderer/assets/index-Bif4ebnn.css b/out/renderer/assets/index-Bif4ebnn.css
 index c8ec28d..b25be2e 100644
 --- a/out/renderer/assets/index-Bif4ebnn.css
