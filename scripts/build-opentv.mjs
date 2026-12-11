@@ -1,0 +1,176 @@
+import fs from "node:fs";
+import path from "node:path";
+import os from "node:os";
+import crypto from "node:crypto";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+function expect(condition, reason) {
+  if (!condition) throw new Error(reason);
+}
+function sha256(data) {
+  return crypto.createHash('sha256').update(data).digest('hex');
+}
+function readArchive(bytes) {
+  const headerLength = bytes.readUInt32LE(4);
+  const metadataLength = bytes.readUInt32LE(12);
+  const dataStart = 8 + headerLength;
+  expect(bytes.readUInt32LE(0) === 4 && headerLength === bytes.readUInt32LE(8) + 4 && 16 + metadataLength <= dataStart, 'Invalid ASAR header.');
+  const header = JSON.parse(bytes.toString('utf8', 16, 16 + metadataLength));
+  const records = new Map();
+  function walk(folder, prefix) {
+    for (const [name, entry] of Object.entries(folder.files)) {
+      const fullPath = prefix ? prefix + '/' + name : name;
+      if (entry.files) walk(entry, fullPath);
+      else records.set(fullPath, entry);
+    }
+  }
+  walk(header, '');
+  function data(name) {
+    const entry = records.get(name);
+    expect(entry && !entry.unpacked && !entry.link && typeof entry.offset === 'string', 'Missing packed file: ' + name);
+    const start = dataStart + Number(entry.offset);
+    expect(Number.isSafeInteger(start) && start >= dataStart && start + entry.size <= bytes.length, 'Invalid packed file: ' + name);
+    return bytes.subarray(start, start + entry.size);
+  }
+  return { records, header, dataStart, data };
+}
+function replaceOnce(input, before, after) {
+  const index = input.indexOf(before);
+  expect(index >= 0 && input.indexOf(before, index + before.length) === -1, 'Expected one occurrence of ' + before);
+  return input.slice(0, index) + after + input.slice(index + before.length);
+}
+
+function buildArchive(original, files) {
+  const unpacked = readArchive(original);
+  const { records, header, dataStart } = unpacked;
+function integrityFor(bytes, blockSize) {
+  const blocks = [];
+  for (let offset = 0; offset < bytes.length; offset += blockSize) {
+    blocks.push(sha256(bytes.subarray(offset, offset + blockSize)));
+  }
+  return { algorithm: 'SHA256', hash: sha256(bytes), blockSize, blocks };
+}
+const changes = [...files].map(([name, text]) => {
+  const record = records.get(name);
+  const oldBytes = unpacked.data(name);
+  const info = record.integrity;
+  expect(info?.algorithm === 'SHA256' && sha256(oldBytes) === info.hash, 'Original file failed verification: ' + name);
+  const start = Number(record.offset);
+  return { name, start, end: start + record.size, bytes: Buffer.from(text, 'utf8'), blockSize: info.blockSize };
+}).sort((a, b) => a.start - b.start);
+for (const [name, record] of records) {
+  if (typeof record.offset !== 'string') continue;
+  const start = Number(record.offset);
+  let delta = 0;
+  for (const change of changes) if (change.end <= start) delta += change.bytes.length - (change.end - change.start);
+  record.offset = String(start + delta);
+  const change = changes.find(change => change.name === name);
+  if (change) {
+    record.size = change.bytes.length;
+    record.integrity = integrityFor(change.bytes, change.blockSize);
+  }
+}
+const metadata = Buffer.from(JSON.stringify(header), 'utf8');
+const payloadSize = Math.ceil((4 + metadata.length) / 4) * 4;
+const prefix = Buffer.alloc(12 + payloadSize);
+prefix.writeUInt32LE(4, 0);
+prefix.writeUInt32LE(payloadSize + 4, 4);
+prefix.writeUInt32LE(payloadSize, 8);
+prefix.writeUInt32LE(metadata.length, 12);
+metadata.copy(prefix, 16);
+const segments = [prefix];
+let offset = 0;
+for (const change of changes) {
+  expect(offset <= change.start, 'ASAR changes overlap.');
+  segments.push(original.subarray(dataStart + offset, dataStart + change.start), change.bytes);
+  offset = change.end;
+}
+segments.push(original.subarray(dataStart + offset));
+const patched = Buffer.concat(segments);
+const oldArchive = readArchive(original);
+const newArchive = readArchive(patched);
+expect(newArchive.records.size === oldArchive.records.size, 'ASAR file inventory changed.');
+for (const [name, record] of oldArchive.records) {
+  const next = newArchive.records.get(name);
+  expect(next, 'Packaged file missing: ' + name);
+  if (record.unpacked || record.link || typeof record.offset !== 'string') {
+    expect(JSON.stringify(next) === JSON.stringify(record), 'Unpacked file metadata changed: ' + name);
+    continue;
+  }
+  const bytes = newArchive.data(name);
+  if (files.has(name)) {
+    expect(bytes.equals(Buffer.from(files.get(name), 'utf8')), 'Patched file failed round-trip verification: ' + name);
+    expect(sha256(bytes) === next.integrity.hash, 'Patched file hash mismatch: ' + name);
+  } else {
+    expect(bytes.equals(oldArchive.data(name)), 'Unrelated packed file changed: ' + name);
+  }
+}
+
+  return patched;
+}
+
+const root = fileURLToPath(new URL("../", import.meta.url));
+const upstream = path.resolve(process.argv[2] || ".");
+const output = path.resolve(process.argv[3] || path.join(root, "dist", "OpenTV-Windows-x64"));
+const baseline = path.join(upstream, "resources", "app.asar");
+if (!process.argv[2] || !fs.existsSync(baseline)) {
+  console.error("用法：node scripts/build-opentv.mjs <解压后的 TVBox Desktop v0.1.0 目录> [输出目录]");
+  process.exit(1);
+}
+expect(!fs.existsSync(output), "输出目录已存在，请指定一个新目录。");
+expect(fs.existsSync(path.join(upstream, "TVBox Desktop.exe")), "上游便携包缺少 TVBox Desktop.exe。");
+const original = fs.readFileSync(baseline);
+expect(sha256(original) === "4c65c0c55585243840aada8b03b1ab84ebd5f7e947f0c069b17a27f9f072db8e", "上游 app.asar 与 TVBox Desktop v0.1.0 发布包不匹配。");
+const changedFiles = [
+  "out/main/index.js",
+  "out/renderer/assets/index-Bif4ebnn.css",
+  "out/renderer/assets/index-gjyGiPB_.js",
+  "out/renderer/index.html",
+  "package.json"
+];
+const originalArchive = readArchive(original);
+const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "opentv-build-"));
+try {
+  for (const file of changedFiles) {
+    const target = path.join(scratch, file);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, originalArchive.data(file));
+  }
+  const patchFile = path.join(root, "patches", "opentv-v0.1.0.patch");
+  const result = spawnSync("git", ["-c", "core.autocrlf=false", "apply", "--whitespace=nowarn", patchFile], { cwd: scratch, encoding: "utf8" });
+  expect(result.status === 0, result.error?.message || result.stderr || "无法应用 OpenTV 补丁。");
+  const changes = new Map(changedFiles.map(file => [file, fs.readFileSync(path.join(scratch, file), "utf8")]));
+  const openTv = buildArchive(original, changes);
+  expect(sha256(openTv) === "3fd74a80379877928bafd0d019ee8227a7d8425475d9457142487e2ff0aa9e45", "构建的 app.asar 与已验证版本不匹配。");
+  fs.mkdirSync(path.join(output, "resources"), { recursive: true });
+  fs.copyFileSync(path.join(upstream, "TVBox Desktop.exe"), path.join(output, "OpenTV.exe"));
+  for (const file of fs.readdirSync(upstream, { withFileTypes: true })) {
+    if (!file.isFile()) continue;
+    if (/\.(dll|pak|dat|bin)$/i.test(file.name) || /^(?:LICENSE\.electron\.txt|LICENSES\.chromium\.html|vk_swiftshader_icd\.json)$/.test(file.name)) {
+      fs.copyFileSync(path.join(upstream, file.name), path.join(output, file.name));
+    }
+  }
+  const upstreamLocales = path.join(upstream, "locales");
+  fs.mkdirSync(path.join(output, "locales"));
+  for (const file of fs.readdirSync(upstreamLocales, { withFileTypes: true })) {
+    if (file.isFile() && file.name.endsWith(".pak")) {
+      fs.copyFileSync(path.join(upstreamLocales, file.name), path.join(output, "locales", file.name));
+    }
+  }
+  fs.writeFileSync(path.join(output, "resources", "app.asar"), openTv);
+  for (const file of ["opentv.png", "opentv.ico"]) {
+    fs.copyFileSync(path.join(root, "assets", file), path.join(output, "resources", file));
+  }
+  for (const file of ["LICENSE", "README.md"]) {
+    fs.copyFileSync(path.join(root, file), path.join(output, file));
+  }
+  const publicSources = path.join(root, "examples", "public-vod.json");
+  if (fs.existsSync(publicSources)) fs.copyFileSync(publicSources, path.join(output, "public-vod.json"));
+  console.log("OpenTV.exe 已构建到 " + output);
+} finally {
+  const rootPath = fs.realpathSync(os.tmpdir());
+  const targetPath = fs.realpathSync(scratch);
+  const name = path.relative(rootPath, targetPath);
+  if (/^opentv-build-[a-zA-Z0-9]{6}$/.test(name)) fs.rmSync(targetPath, { recursive: true, maxRetries: 3 });
+}
