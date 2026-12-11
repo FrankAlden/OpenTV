@@ -14,9 +14,10 @@ OpenTV 是基于 TVBox Desktop v0.1.0 的 Windows 影视聚合与直播客户端
 
 ## 复现构建
 
-本仓库保存 OpenTV 的修改补丁、图标和构建脚本。需要 Node.js 和 Git，以及解压后的 [TVBox Desktop v0.1.0 官方便携包](https://github.com/hgtuj5688/tvbox-desktop/releases/tag/v0.1.0)。
+本仓库保存 OpenTV 的修改补丁、图标和构建脚本。需要 Node.js 20 或更新版本、npm 和 Git，以及解压后的 [TVBox Desktop v0.1.0 官方便携包](https://github.com/hgtuj5688/tvbox-desktop/releases/tag/v0.1.0)。
 
 ```powershell
+npm.cmd ci --ignore-scripts
 node scripts/build-opentv.mjs "C:\path\to\TVBox Desktop"
 ```
 

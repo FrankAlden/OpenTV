@@ -4,6 +4,7 @@ import os from "node:os";
 import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { Data, NtExecutable, NtExecutableResource, Resource } from "resedit";
 
 function expect(condition, reason) {
   if (!condition) throw new Error(reason);
@@ -131,6 +132,8 @@ const changedFiles = [
 ];
 const originalArchive = readArchive(original);
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "opentv-build-"));
+let stagedOutput;
+let outputParent;
 try {
   for (const file of changedFiles) {
     const target = path.join(scratch, file);
@@ -143,40 +146,55 @@ try {
   const changes = new Map(changedFiles.map(file => [file, fs.readFileSync(path.join(scratch, file), "utf8")]));
   const openTv = buildArchive(original, changes);
   expect(sha256(openTv) === "5a437ffb2c8cd8c60e3b80bc5722892bcfb6cd57a119e60ab02a3239420242ed", "构建的 app.asar 与已验证版本不匹配。");
-  fs.mkdirSync(path.join(output, "resources"), { recursive: true });
-  const executable = path.join(output, "OpenTV.exe");
-  fs.copyFileSync(path.join(upstream, "TVBox Desktop.exe"), executable);
-  const iconUpdate = spawnSync("powershell.exe", [
-    "-NoProfile", "-NonInteractive", "-File", path.join(root, "scripts", "set-windows-icon.ps1"),
-    "-ExecutablePath", executable, "-IconPath", path.join(root, "assets", "opentv.ico")
-  ], { encoding: "utf8", windowsHide: true });
-  expect(iconUpdate.status === 0, iconUpdate.error?.message || iconUpdate.stderr || "无法更新 Windows 程序图标。");
+  const executable = NtExecutable.from(fs.readFileSync(path.join(upstream, "TVBox Desktop.exe")));
+  const resources = NtExecutableResource.from(executable);
+  const iconGroups = Resource.IconGroupEntry.fromEntries(resources.entries);
+  expect(iconGroups.length === 1, "上游程序图标组与预期不符。");
+  const [iconGroup] = iconGroups;
+  const ico = Data.IconFile.from(fs.readFileSync(path.join(root, "assets", "opentv.ico")));
+  Resource.IconGroupEntry.replaceIconsForResource(resources.entries, iconGroup.id, iconGroup.lang, ico.icons.map(icon => icon.data));
+  resources.outputResource(executable);
+
+  fs.mkdirSync(path.dirname(output), { recursive: true });
+  outputParent = fs.realpathSync(path.dirname(output));
+  stagedOutput = fs.mkdtempSync(path.join(outputParent, ".opentv-package-"));
+  fs.mkdirSync(path.join(stagedOutput, "resources"));
+  fs.writeFileSync(path.join(stagedOutput, "OpenTV.exe"), Buffer.from(executable.generate()));
   for (const file of fs.readdirSync(upstream, { withFileTypes: true })) {
     if (!file.isFile()) continue;
     if (/\.(dll|pak|dat|bin)$/i.test(file.name) || /^(?:LICENSE\.electron\.txt|LICENSES\.chromium\.html|vk_swiftshader_icd\.json)$/.test(file.name)) {
-      fs.copyFileSync(path.join(upstream, file.name), path.join(output, file.name));
+      fs.copyFileSync(path.join(upstream, file.name), path.join(stagedOutput, file.name));
     }
   }
   const upstreamLocales = path.join(upstream, "locales");
-  fs.mkdirSync(path.join(output, "locales"));
+  fs.mkdirSync(path.join(stagedOutput, "locales"));
   for (const file of fs.readdirSync(upstreamLocales, { withFileTypes: true })) {
     if (file.isFile() && file.name.endsWith(".pak")) {
-      fs.copyFileSync(path.join(upstreamLocales, file.name), path.join(output, "locales", file.name));
+      fs.copyFileSync(path.join(upstreamLocales, file.name), path.join(stagedOutput, "locales", file.name));
     }
   }
-  fs.writeFileSync(path.join(output, "resources", "app.asar"), openTv);
+  fs.writeFileSync(path.join(stagedOutput, "resources", "app.asar"), openTv);
   for (const file of ["opentv.png", "opentv.ico"]) {
-    fs.copyFileSync(path.join(root, "assets", file), path.join(output, "resources", file));
+    fs.copyFileSync(path.join(root, "assets", file), path.join(stagedOutput, "resources", file));
   }
   for (const file of ["LICENSE", "README.md"]) {
-    fs.copyFileSync(path.join(root, file), path.join(output, file));
+    fs.copyFileSync(path.join(root, file), path.join(stagedOutput, file));
   }
   const publicSources = path.join(root, "examples", "public-vod.json");
-  if (fs.existsSync(publicSources)) fs.copyFileSync(publicSources, path.join(output, "public-vod.json"));
+  if (fs.existsSync(publicSources)) fs.copyFileSync(publicSources, path.join(stagedOutput, "public-vod.json"));
+  const verifiedStage = fs.realpathSync(stagedOutput);
+  expect(/^\.opentv-package-[a-zA-Z0-9]{6}$/.test(path.relative(outputParent, verifiedStage)), "便携包暂存目录异常。");
+  fs.renameSync(verifiedStage, path.join(outputParent, path.basename(output)));
   console.log("OpenTV.exe 已构建到 " + output);
 } finally {
   const rootPath = fs.realpathSync(os.tmpdir());
   const targetPath = fs.realpathSync(scratch);
   const name = path.relative(rootPath, targetPath);
   if (/^opentv-build-[a-zA-Z0-9]{6}$/.test(name)) fs.rmSync(targetPath, { recursive: true, maxRetries: 3 });
+  if (stagedOutput && fs.existsSync(stagedOutput)) {
+    const verifiedStage = fs.realpathSync(stagedOutput);
+    if (/^\.opentv-package-[a-zA-Z0-9]{6}$/.test(path.relative(outputParent, verifiedStage))) {
+      fs.rmSync(verifiedStage, { recursive: true, maxRetries: 3 });
+    }
+  }
 }
