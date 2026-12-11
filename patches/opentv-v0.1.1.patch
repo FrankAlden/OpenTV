@@ -1,0 +1,2725 @@
+diff --git a/out/main/index.js b/out/main/index.js
+index 8809db1..7a83ad5 100644
+--- a/out/main/index.js
++++ b/out/main/index.js
+@@ -2962,17 +2962,20 @@ function redirectUserData() {
+   migrateLegacyData(legacy);
+ }
+ redirectUserData();
++electron.app.setName("OpenTV");
+ let mainWindow = null;
+ async function createWindow() {
+   const saved = (await getSettings()).window;
+   mainWindow = new electron.BrowserWindow({
++    title: "OpenTV",
++    icon: node_path.join(process.resourcesPath, "opentv.png"),
+     width: saved.width || DEFAULT_SETTINGS.window.width,
+     height: saved.height || DEFAULT_SETTINGS.window.height,
+     minWidth: 1100,
+     minHeight: 700,
+     show: false,
+-    // 纯白风格：先把底色刷白，避免启动瞬间的黑屏闪烁
+-    backgroundColor: "#ffffff",
++    // 使用默认深色底色，等待页面恢复已保存的主题。
++    backgroundColor: "#101518",
+     autoHideMenuBar: true,
+     webPreferences: {
+       preload: node_path.join(__dirname, "../preload/index.js"),
+@@ -2984,6 +2987,14 @@ async function createWindow() {
+       webSecurity: false
+     }
+   });
++  if (process.platform === "win32") {
++    mainWindow.setAppDetails({
++      appId: "com.tvbox.desktop",
++      appIconPath: node_path.join(process.resourcesPath, "opentv.ico"),
++      relaunchCommand: '"' + process.execPath + '"',
++      relaunchDisplayName: "OpenTV"
++    });
++  }
+   mainWindow.on("ready-to-show", () => mainWindow?.show());
+   let resizeTimer = null;
+   mainWindow.on("resize", () => {
+diff --git a/out/renderer/assets/index-Bif4ebnn.css b/out/renderer/assets/index-Bif4ebnn.css
+index c8ec28d..86348ec 100644
+--- a/out/renderer/assets/index-Bif4ebnn.css
++++ b/out/renderer/assets/index-Bif4ebnn.css
+@@ -10,7 +10,7 @@
+   align-items: center;
+   justify-content: center;
+   gap: 14px;
+-  background: #fff;
++  background: var(--bg);
+ }
+ 
+ .boot-logo,
+@@ -79,7 +79,7 @@
+   gap: var(--gap);
+   padding: 14px var(--gap-l);
+   border-bottom: 1px solid var(--border);
+-  background: #fff;
++  background: var(--surface);
+ }
+ 
+ .first-run-step:last-child {
+@@ -120,7 +120,7 @@
+   max-width: 420px;
+   padding: 11px 14px;
+   border-radius: var(--radius);
+-  background: #fff;
++  background: var(--surface);
+   border: 1px solid var(--border);
+   box-shadow: var(--shadow-pop);
+   font-size: 13px;
+@@ -176,7 +176,7 @@
+   padding: var(--gap-xl);
+   background:
+     radial-gradient(1200px 200px at 0% 0%, var(--accent-soft), transparent 70%),
+-    #fff;
++    var(--surface);
+   margin-bottom: var(--gap-xl);
+ }
+ 
+@@ -235,7 +235,7 @@
+   border: 1px solid var(--border);
+   border-radius: var(--radius-l);
+   padding: 14px var(--gap-l);
+-  background: #fff;
++  background: var(--surface);
+   transition: all var(--dur) var(--ease);
+ }
+ 
+@@ -245,12 +245,12 @@
+ }
+ 
+ .milestone.done {
+-  background: linear-gradient(180deg, var(--success-soft), #fff 60%);
+-  border-color: #d5f2e0;
++  background: linear-gradient(180deg, var(--success-soft), var(--surface) 60%);
++  border-color: var(--success-border);
+ }
+ 
+ .milestone.doing {
+-  background: linear-gradient(180deg, var(--accent-soft), #fff 60%);
++  background: linear-gradient(180deg, var(--accent-soft), var(--surface) 60%);
+   border-color: var(--accent-border);
+ }
+ 
+@@ -311,7 +311,7 @@
+   padding: 0 10px;
+   border-radius: 20px;
+   border: 1px solid var(--border);
+-  background: #fff;
++  background: var(--surface);
+   color: var(--text-2);
+   font-size: 12px;
+   cursor: pointer;
+@@ -460,7 +460,7 @@
+   display: flex;
+   flex-direction: column;
+   gap: 2px;
+-  background: #fff;
++  background: var(--surface);
+   border: 1px solid var(--border);
+   border-radius: var(--radius);
+   overflow: hidden;
+@@ -1006,7 +1006,7 @@
+ }
+ 
+ .source-icon.on {
+-  background: var(--accent);
++  background: var(--action-bg);
+   color: #fff;
+ }
+ 
+@@ -1072,7 +1072,7 @@
+   padding: 8px 10px;
+   border: 1px solid var(--border);
+   border-radius: var(--radius-s);
+-  background: #fff;
++  background: var(--surface);
+   color: var(--text-2);
+   font-size: 12px;
+   text-align: center;
+@@ -1091,8 +1091,8 @@
+ }
+ 
+ .episode.active {
+-  border-color: var(--accent);
+-  background: var(--accent);
++  border-color: var(--action-bg);
++  background: var(--action-bg);
+   color: #fff;
+ }
+ 
+@@ -1213,8 +1213,8 @@
+ }
+ 
+ .player-url:hover .player-url-go {
+-  background: var(--accent);
+-  border-color: var(--accent);
++  background: var(--action-bg);
++  border-color: var(--action-bg);
+   color: #fff;
+ }
+ 
+@@ -1482,8 +1482,8 @@
+ }
+ 
+ .live-channel.active {
+-  border-color: var(--accent);
+-  background: var(--accent);
++  border-color: var(--action-bg);
++  background: var(--action-bg);
+   color: #fff;
+ }
+ 
+@@ -1827,6 +1827,20 @@
+    ========================================================================== */
+ 
+ :root {
++  color-scheme: light;
++  --surface: #ffffff;
++  --topbar-bg: rgba(255, 255, 255, 0.86);
++  --border-hover: #d6dae1;
++  --switch-track: #d9dde4;
++  --scrollbar-thumb: #e0e3e9;
++  --scrollbar-thumb-hover: #c9ced8;
++  --skeleton-shine: #e9ecf1;
++  --success-border: #d5f2e0;
++  --banner-info-text: #1e40af;
++  --banner-warn-text: #9a3412;
++  --banner-danger-text: #991b1b;
++  --action-bg: var(--accent);
++  --action-hover: var(--accent-hover);
+   /* 背景 */
+   --bg: #ffffff;
+   --bg-2: #f7f8fa;
+@@ -1844,8 +1858,8 @@
+   --text-4: #b8bcc3;
+ 
+   /* 强调色（设置里可改） */
+-  --accent: #2563eb;
+-  --accent-hover: #1d4ed8;
++  --accent: var(--accent-base, #2563eb);
++  --accent-hover: var(--accent-base-hover, #1d4ed8);
+   --accent-soft: #eff4ff;
+   --accent-border: #d3e0ff;
+ 
+@@ -1977,13 +1991,13 @@ textarea {
+   background: transparent;
+ }
+ ::-webkit-scrollbar-thumb {
+-  background: #e0e3e9;
++  background: var(--scrollbar-thumb);
+   border-radius: 6px;
+   border: 3px solid transparent;
+   background-clip: content-box;
+ }
+ ::-webkit-scrollbar-thumb:hover {
+-  background: #c9ced8;
++  background: var(--scrollbar-thumb-hover);
+   background-clip: content-box;
+ }
+ ::-webkit-scrollbar-corner {
+@@ -2164,7 +2178,7 @@ textarea {
+ }
+ 
+ .nav-item.active .nav-count {
+-  background: #fff;
++  background: var(--surface);
+   color: var(--accent);
+ }
+ 
+@@ -2205,7 +2219,7 @@ textarea {
+   align-items: center;
+   gap: var(--gap);
+   padding: 0 var(--gap-l) 0 var(--gap);
+-  background: rgba(255, 255, 255, 0.86);
++  background: var(--topbar-bg);
+   backdrop-filter: saturate(180%) blur(12px);
+   position: relative;
+   z-index: 20;
+@@ -2243,7 +2257,7 @@ textarea {
+ }
+ 
+ .search-box input:focus {
+-  background: #fff;
++  background: var(--surface);
+   border-color: var(--accent-border);
+   box-shadow: 0 0 0 3px var(--accent-soft);
+ }
+@@ -2265,7 +2279,7 @@ textarea {
+   padding: 0 12px;
+   border-radius: var(--radius-s);
+   border: 1px solid var(--border-strong);
+-  background: #fff;
++  background: var(--surface);
+   color: var(--text);
+   cursor: pointer;
+   white-space: nowrap;
+@@ -2275,7 +2289,7 @@ textarea {
+ 
+ .btn:hover:not(:disabled) {
+   background: var(--bg-2);
+-  border-color: #d6dae1;
++  border-color: var(--border-hover);
+ }
+ 
+ .btn:active:not(:disabled) {
+@@ -2288,13 +2302,13 @@ textarea {
+ }
+ 
+ .btn-primary {
+-  background: var(--accent);
+-  border-color: var(--accent);
++  background: var(--action-bg);
++  border-color: var(--action-bg);
+   color: #fff;
+ }
+ .btn-primary:hover:not(:disabled) {
+-  background: var(--accent-hover);
+-  border-color: var(--accent-hover);
++  background: var(--action-hover);
++  border-color: var(--action-hover);
+ }
+ 
+ .btn-ghost {
+@@ -2339,7 +2353,7 @@ textarea {
+   padding: 0 10px;
+   border-radius: var(--radius-s);
+   border: 1px solid var(--border-strong);
+-  background: #fff;
++  background: var(--surface);
+   outline: none;
+   width: 100%;
+   transition: all var(--dur) var(--ease);
+@@ -2389,7 +2403,7 @@ textarea {
+   width: 36px;
+   height: 20px;
+   border-radius: 20px;
+-  background: #d9dde4;
++  background: var(--switch-track);
+   border: none;
+   cursor: pointer;
+   padding: 0;
+@@ -2411,7 +2425,7 @@ textarea {
+ }
+ 
+ .switch.on {
+-  background: var(--accent);
++  background: var(--action-bg);
+ }
+ 
+ .switch.on::after {
+@@ -2459,7 +2473,7 @@ textarea {
+   color: var(--danger);
+ }
+ .tag-outline {
+-  background: #fff;
++  background: var(--surface);
+   border-color: var(--border-strong);
+   color: var(--text-2);
+ }
+@@ -2483,7 +2497,7 @@ textarea {
+    ========================================================================== */
+ 
+ .panel {
+-  background: #fff;
++  background: var(--surface);
+   border: 1px solid var(--border);
+   border-radius: var(--radius-l);
+   overflow: hidden;
+@@ -2518,7 +2532,7 @@ textarea {
+ }
+ 
+ .stat {
+-  background: #fff;
++  background: var(--surface);
+   border: 1px solid var(--border);
+   border-radius: var(--radius-l);
+   padding: 14px var(--gap-l);
+@@ -2668,7 +2682,7 @@ textarea {
+ }
+ 
+ .skeleton {
+-  background: linear-gradient(90deg, #f1f3f5 25%, #e9ecf1 37%, #f1f3f5 63%);
++  background: linear-gradient(90deg, var(--bg-3) 25%, var(--skeleton-shine) 37%, var(--bg-3) 63%);
+   background-size: 400% 100%;
+   animation: shimmer 1.4s ease infinite;
+   border-radius: var(--radius-s);
+@@ -2696,15 +2710,15 @@ textarea {
+ 
+ .banner-info {
+   background: var(--accent-soft);
+-  color: #1e40af;
++  color: var(--banner-info-text);
+ }
+ .banner-warn {
+   background: var(--warn-soft);
+-  color: #9a3412;
++  color: var(--banner-warn-text);
+ }
+ .banner-danger {
+   background: var(--danger-soft);
+-  color: #991b1b;
++  color: var(--banner-danger-text);
+ }
+ 
+ .spin {
+@@ -2763,3 +2777,883 @@ textarea {
+ .selectable {
+   user-select: text;
+ }
++
++/* 深色主题沿用现有的界面变量，保留用户选择的强调色。 */
++:root:not([data-theme="light"]) {
++  color-scheme: dark;
++  --bg: #101317;
++  --bg-2: #171c23;
++  --bg-3: #232b35;
++  --bg-hover: #202934;
++  --surface: #161b22;
++  --topbar-bg: rgba(16, 19, 23, 0.94);
++  --border: #2a323d;
++  --border-strong: #394556;
++  --border-hover: #53667e;
++  --text: #edf1f6;
++  --text-2: #b7c2cf;
++  --text-3: #9daabd;
++  --text-4: #8391a5;
++  --accent: color-mix(in srgb, var(--accent-base, #2563eb) 30%, #bcd3fb);
++  --accent-hover: color-mix(in srgb, var(--accent), #ffffff 26%);
++  --accent-soft: color-mix(in srgb, var(--accent) 14%, var(--surface));
++  --accent-border: color-mix(in srgb, var(--accent) 34%, var(--surface));
++  --action-bg: color-mix(in srgb, var(--accent-base, #2563eb) 28%, #153b7d);
++  --action-hover: color-mix(in srgb, var(--action-bg) 86%, #101317);
++  --success: #6ed995;
++  --success-soft: #182f24;
++  --success-border: #2a593d;
++  --warn: #ffc879;
++  --warn-soft: #392a18;
++  --danger: #ff919b;
++  --danger-soft: #3b2027;
++  --banner-info-text: #abc9ff;
++  --banner-warn-text: #ffcf91;
++  --banner-danger-text: #ffb1b8;
++  --switch-track: #465365;
++  --scrollbar-thumb: #3b4858;
++  --scrollbar-thumb-hover: #526378;
++  --skeleton-shine: #303b49;
++  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.2);
++  --shadow-2: 0 4px 12px rgba(0, 0, 0, 0.26);
++  --shadow-3: 0 8px 24px rgba(0, 0, 0, 0.38);
++  --shadow-pop: 0 12px 32px rgba(0, 0, 0, 0.48);
++}
++
++:root:not([data-theme="light"]) .toast-icon {
++  color: var(--bg);
++}
++
++.theme-toggle {
++  flex: 0 0 auto;
++}
++
++.theme-toggle[aria-pressed="true"] {
++  border-color: var(--accent-border);
++  background: var(--accent-soft);
++  color: var(--accent);
++}
++
++.theme-toggle:focus-visible {
++  outline: 2px solid var(--accent);
++  outline-offset: 2px;
++}
++
++
++.search-history-panel {
++  position: absolute;
++  z-index: 1;
++  top: calc(100% + 7px);
++  right: 0;
++  left: 0;
++  max-height: min(340px, 52vh);
++  overflow-y: auto;
++  padding: 5px;
++  color: var(--text);
++  background: var(--surface);
++  border: 1px solid var(--border-strong);
++  border-radius: var(--radius);
++  box-shadow: var(--shadow-pop);
++}
++
++.search-history-group + .search-history-group {
++  margin-top: 4px;
++  padding-top: 4px;
++  border-top: 1px solid var(--border);
++}
++
++.search-history-heading {
++  padding: 5px 9px 3px;
++  color: var(--text-2);
++  font-size: 12px;
++}
++
++.search-history-option {
++  display: block;
++  width: 100%;
++  padding: 6px 9px;
++  overflow: hidden;
++  color: var(--text);
++  background: transparent;
++  border: 0;
++  border-radius: var(--radius-s);
++  font: inherit;
++  text-align: left;
++  text-overflow: ellipsis;
++  white-space: nowrap;
++  cursor: pointer;
++}
++
++.search-history-option:hover,
++.search-history-option[aria-selected="true"] {
++  color: var(--accent);
++  background: var(--accent-soft);
++}
++
++
++.search-history-panel {
++  --search-history-row-height: 32px;
++}
++
++.search-history-toolbar {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  padding: 1px 4px 2px 9px;
++}
++
++.search-history-content {
++  position: relative;
++}
++
++.search-history-option-removable {
++  height: var(--search-history-row-height);
++  padding-right: 35px;
++}
++
++.search-history-actions {
++  position: absolute;
++  top: 0;
++  right: 3px;
++  display: grid;
++  grid-auto-rows: var(--search-history-row-height);
++  align-items: center;
++  pointer-events: none;
++}
++
++.search-history-clear,
++.search-history-remove {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  height: 25px;
++  padding: 0 6px;
++  color: var(--text-2);
++  background: transparent;
++  border: 0;
++  border-radius: var(--radius-s);
++  font: inherit;
++  cursor: pointer;
++}
++
++.search-history-remove {
++  width: 27px;
++  padding: 0;
++  pointer-events: auto;
++}
++
++.search-history-clear:hover,
++.search-history-remove:hover {
++  color: var(--danger);
++  background: var(--danger-soft);
++}
++
++.search-history-clear:focus-visible,
++.search-history-remove:focus-visible {
++  outline: 2px solid var(--accent);
++  outline-offset: -1px;
++}
++
++.sidebar-logo.opentv-logo,
++.first-run-logo.opentv-logo {
++  background: none;
++  box-shadow: none;
++}
++
++.opentv-logo img {
++  display: block;
++  width: 100%;
++  height: 100%;
++  object-fit: contain;
++}
++
++/* OpenTV app layout */
++:root {
++  --opentv-gutter: clamp(22px, 3vw, 50px);
++  --opentv-ink: #176956;
++  --opentv-tint: #e0f3eb;
++  --opentv-edge: #b5dbce;
++  --opentv-header: #f8faf8;
++  --opentv-panel: #fcfdfb;
++  --opentv-canvas: #f0f4f0;
++  --opentv-viewport: 1720px;
++}
++
++:root:not([data-theme="light"]) {
++  --opentv-ink: #87e4ca;
++  --opentv-tint: #1a3531;
++  --opentv-edge: #34594f;
++  --opentv-header: #151b1e;
++  --opentv-panel: #181f23;
++  --opentv-canvas: #101518;
++  --surface: #181f23;
++  --bg: #101518;
++  --bg-2: #191f24;
++  --bg-3: #252e35;
++  --bg-hover: #232d32;
++  --border: #2b363b;
++  --border-strong: #405056;
++  --border-hover: #586c72;
++}
++
++.opentv-shell {
++  flex-direction: column;
++  font-family: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", sans-serif;
++}
++
++.opentv-shell .app-main {
++  min-height: 0;
++}
++
++.opentv-shell .app-content {
++  background: radial-gradient(ellipse 800px 460px at 17% -9%, var(--opentv-tint), transparent 70%), var(--opentv-canvas);
++}
++
++.opentv-shell .page {
++  max-width: var(--opentv-viewport);
++  padding: 30px var(--opentv-gutter) 48px;
++}
++
++.opentv-shell .page-head {
++  align-items: center;
++  padding-bottom: 18px;
++  margin-bottom: 22px;
++  border-bottom: 1px solid var(--border);
++}
++
++.opentv-shell .page-title {
++  margin: 0;
++  font-size: 28px;
++  font-weight: 700;
++}
++
++.opentv-header {
++  display: grid;
++  grid-template-columns: max-content max-content minmax(190px, 1fr) max-content;
++  height: 67px;
++  column-gap: clamp(12px, 2vw, 32px);
++  padding: 0 max(var(--opentv-gutter), calc((100vw - var(--opentv-viewport)) / 2 + var(--opentv-gutter)));
++  background: var(--opentv-header);
++  backdrop-filter: none;
++}
++
++.opentv-brand {
++  display: inline-flex;
++  align-items: center;
++  gap: 9px;
++  color: var(--text);
++  font-size: 21px;
++  font-weight: 720;
++  letter-spacing: -0.055em;
++  line-height: 1;
++  white-space: nowrap;
++}
++
++.opentv-brand img {
++  width: 35px;
++  height: 35px;
++  object-fit: contain;
++}
++
++.boot-logo.opentv-logo {
++  background: none;
++  box-shadow: none;
++}
++
++.opentv-nav {
++  display: flex;
++  align-self: stretch;
++  align-items: stretch;
++  gap: clamp(8px, 1.5vw, 24px);
++  white-space: nowrap;
++}
++
++.opentv-nav a {
++  position: relative;
++  display: inline-flex;
++  align-items: center;
++  padding: 0 4px;
++  color: var(--text-2);
++  font-size: 14px;
++  font-weight: 550;
++}
++
++.opentv-nav a:hover,
++.opentv-nav a[aria-current="page"] {
++  color: var(--opentv-ink);
++}
++
++.opentv-nav a[aria-current="page"]::after {
++  position: absolute;
++  inset: auto 3px 0;
++  height: 3px;
++  border-radius: 3px 3px 0 0;
++  background: var(--opentv-ink);
++  content: "";
++}
++
++.opentv-header .search-box {
++  width: 100%;
++  max-width: 440px;
++  justify-self: end;
++}
++
++.opentv-header .search-box input {
++  height: 39px;
++  border-radius: 20px;
++  border-color: var(--border);
++  background: var(--bg);
++}
++
++.opentv-header .search-box input:focus {
++  border-color: var(--opentv-edge);
++  box-shadow: 0 0 0 3px var(--opentv-tint);
++}
++
++.opentv-header .search-history-panel {
++  left: auto;
++  width: max(100%, 310px);
++  border-radius: 14px;
++}
++
++.opentv-tools {
++  display: flex;
++  align-items: center;
++  gap: 5px;
++}
++
++.opentv-tool {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 5px;
++  min-width: 32px;
++  height: 34px;
++  padding: 0 7px;
++  border: 0;
++  border-radius: 8px;
++  background: transparent;
++  color: var(--text-2);
++  font: inherit;
++  font-size: 12px;
++  white-space: nowrap;
++  cursor: pointer;
++}
++
++.opentv-tool:hover,
++.opentv-tool[aria-current="page"] {
++  color: var(--opentv-ink);
++  background: var(--opentv-tint);
++}
++
++.opentv-tool:disabled {
++  opacity: 0.65;
++  cursor: wait;
++}
++
++.opentv-version {
++  margin-left: 5px;
++  padding: 3px 7px;
++  border: 1px solid var(--border-strong);
++  border-radius: 6px;
++  color: var(--text-2);
++  font-size: 11px;
++  font-weight: 600;
++  white-space: nowrap;
++}
++
++.opentv-shell a:focus-visible,
++.opentv-shell button:focus-visible {
++  outline: 2px solid var(--opentv-ink);
++  outline-offset: 2px;
++}
++
++.opentv-home-lead {
++  display: grid;
++  grid-template-columns: minmax(0, 1fr) clamp(265px, 25%, 344px);
++  align-items: stretch;
++  gap: 18px;
++}
++
++.opentv-feature {
++  position: relative;
++  isolation: isolate;
++  display: flex;
++  align-items: center;
++  min-width: 0;
++  min-height: clamp(288px, 40vh, 360px);
++  overflow: hidden;
++  border: 1px solid #39685a;
++  border-radius: 22px;
++  color: #f4f9f4;
++  background:
++    radial-gradient(ellipse at 86% 47%, #427a64 0%, transparent 64%),
++    linear-gradient(115deg, #182723 7%, #25483d 68%, #305b4d);
++}
++
++.opentv-feature::before {
++  position: absolute;
++  z-index: -1;
++  inset: -42% -5% -42% auto;
++  width: 51%;
++  border: 1px solid #a8e1ca27;
++  border-radius: 50%;
++  box-shadow: 0 0 0 24px #a8e1ca0b, 0 0 0 60px #a8e1ca0a;
++  content: "";
++  transform: rotate(-16deg);
++}
++
++.opentv-feature-art {
++  position: absolute;
++  display: grid;
++  place-items: center;
++  inset: 0 2% 0 auto;
++  width: 40%;
++  z-index: -1;
++}
++
++.opentv-feature-art .poster {
++  width: min(70%, 200px, 22vh);
++  height: auto;
++  aspect-ratio: 2 / 3;
++  border: 1px solid #b2e9cd48;
++  border-radius: 13px;
++  background: #213d33;
++  box-shadow: 0 18px 42px #030b0880;
++  transform: rotate(4deg);
++}
++
++.opentv-feature-art img {
++  width: 100%;
++  height: 100%;
++  object-fit: cover;
++}
++
++.opentv-feature-copy {
++  width: 100%;
++  padding: 36px clamp(30px, 4vw, 68px);
++}
++
++.opentv-feature.has-feature .opentv-feature-copy {
++  width: 64%;
++  padding-right: 0;
++}
++
++.opentv-feature-label {
++  margin: 0 0 12px;
++  color: #a7dbc6;
++  font-size: 12px;
++  font-weight: 700;
++  letter-spacing: 0.16em;
++}
++
++.opentv-feature h1 {
++  display: -webkit-box;
++  margin: 0;
++  overflow: hidden;
++  overflow-wrap: anywhere;
++  -webkit-box-orient: vertical;
++  -webkit-line-clamp: 2;
++  font-size: clamp(34px, 3.75vw, 61px);
++  font-weight: 740;
++  line-height: 1.16;
++  letter-spacing: -0.045em;
++}
++
++.opentv-feature-sub {
++  margin: 12px 0 0;
++  color: #c2ded2;
++  font-size: 14px;
++  overflow-wrap: anywhere;
++}
++
++.opentv-feature-sub:empty {
++  display: none;
++}
++
++.opentv-feature-actions {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 9px;
++  margin-top: 24px;
++}
++
++.opentv-feature-link {
++  display: inline-flex;
++  align-items: center;
++  justify-content: center;
++  gap: 6px;
++  min-height: 40px;
++  padding: 0 14px;
++  border: 1px solid transparent;
++  border-radius: 8px;
++  color: #142620;
++  background: #9ee8cc;
++  font-size: 13px;
++  font-weight: 680;
++  white-space: nowrap;
++}
++
++.opentv-feature-link:hover {
++  color: #142620;
++  background: #bef5e0;
++}
++
++.opentv-feature-link.secondary {
++  border-color: #afd6c56e;
++  color: #f0faf4;
++  background: #1930295c;
++}
++
++.opentv-feature-link.secondary:hover {
++  background: #477364;
++}
++
++.opentv-resume {
++  display: flex;
++  flex-direction: column;
++  min-width: 0;
++  padding: 19px;
++  border: 1px solid var(--border);
++  border-radius: 22px;
++  background: var(--opentv-panel);
++}
++
++.opentv-resume-head,
++.opentv-shelves-head,
++.opentv-shelf-head {
++  display: flex;
++  align-items: center;
++  justify-content: space-between;
++  gap: 10px;
++}
++
++.opentv-resume-head h2,
++.opentv-shelves-head h2,
++.opentv-shelf-head h3,
++.opentv-catalog-rail h2,
++.opentv-guide-heading {
++  margin: 0;
++  font-weight: 700;
++  line-height: 1.4;
++}
++
++.opentv-resume-head h2 {
++  font-size: 18px;
++}
++
++.opentv-resume-head a,
++.opentv-shelf-head a {
++  display: inline-flex;
++  align-items: center;
++  gap: 3px;
++  color: var(--opentv-ink);
++  white-space: nowrap;
++  font-size: 12px;
++}
++
++.opentv-resume-items {
++  display: grid;
++  gap: 7px;
++  margin-top: 15px;
++}
++
++.opentv-resume .continue-card {
++  display: grid;
++  grid-template-columns: 34px minmax(0, 1fr) auto;
++  align-items: center;
++  gap: 9px;
++  padding: 7px;
++  border-radius: 10px;
++  color: var(--text-3);
++  background: var(--bg);
++}
++
++.opentv-resume .continue-card:hover {
++  border-color: var(--opentv-edge);
++  color: var(--opentv-ink);
++  background: var(--opentv-tint);
++}
++
++.opentv-resume .continue-poster {
++  width: 34px;
++  border-radius: 5px;
++}
++
++.opentv-resume .continue-bar > span {
++  background: var(--opentv-ink);
++}
++
++.opentv-resume-empty {
++  display: flex;
++  flex: 1;
++  flex-direction: column;
++  align-items: center;
++  justify-content: center;
++  gap: 10px;
++  padding: 14px 0;
++  color: var(--text-3);
++}
++
++.opentv-resume-empty p {
++  margin: 0;
++}
++
++.opentv-resume-symbol {
++  display: grid;
++  width: 50px;
++  height: 50px;
++  place-items: center;
++  border-radius: 50%;
++  color: var(--opentv-ink);
++  background: var(--opentv-tint);
++}
++
++.opentv-shelves-head {
++  margin: 30px 0 14px;
++  padding-bottom: 10px;
++  border-bottom: 1px solid var(--border);
++}
++
++.opentv-shelves-head h2 {
++  font-size: 23px;
++}
++
++.opentv-shelf + .opentv-shelf {
++  margin-top: 22px;
++}
++
++.opentv-shelf-head {
++  margin-bottom: 9px;
++}
++
++.opentv-shelf-head h3 {
++  font-size: 16px;
++}
++
++.opentv-home .home-row {
++  gap: 13px;
++  padding: 3px 3px 9px;
++}
++
++.opentv-home .home-row > * {
++  width: clamp(132px, 11vw, 171px);
++}
++
++.opentv-shell .vod-card {
++  border: 1px solid var(--border);
++  border-radius: 12px;
++  background: var(--opentv-panel);
++}
++
++.opentv-shell .vod-card > .poster {
++  border: 0;
++  border-radius: 11px 11px 3px 3px;
++}
++
++.opentv-shell .vod-card-body {
++  padding: 0 9px;
++}
++
++.opentv-shell .vod-card-footer {
++  padding: 0 9px 8px;
++}
++
++.opentv-shell .vod-card:hover {
++  border-color: var(--opentv-edge);
++}
++
++.opentv-catalog-layout {
++  display: grid;
++  grid-template-columns: clamp(172px, 17vw, 226px) minmax(0, 1fr);
++  align-items: start;
++  gap: 20px;
++}
++
++.opentv-catalog-rail,
++.opentv-live .live-groups,
++.opentv-channel-guide,
++.opentv-live .live-stage-wrap {
++  min-width: 0;
++  padding: 13px;
++  border: 1px solid var(--border);
++  border-radius: 16px;
++  background: var(--opentv-panel);
++}
++
++.opentv-catalog-rail {
++  position: sticky;
++  top: 13px;
++  max-height: calc(100vh - 95px);
++  overflow: auto;
++}
++
++.opentv-catalog-rail h2,
++.opentv-guide-heading {
++  padding: 2px 4px 8px;
++  color: var(--text);
++  font-size: 15px;
++}
++
++.opentv-catalog-rail .cat-grid {
++  display: grid;
++  grid-template-columns: minmax(0, 1fr);
++  gap: 5px;
++  margin: 0;
++}
++
++.opentv-catalog-rail .cat-card {
++  min-height: 53px;
++  align-items: flex-start;
++  justify-content: center;
++  gap: 1px;
++  padding: 7px 10px;
++  border-color: transparent;
++  border-radius: 9px;
++  background: transparent;
++}
++
++.opentv-catalog-rail .cat-card:hover,
++.opentv-catalog-rail .cat-card.active,
++.opentv-live .live-group.active,
++.opentv-live .live-channel.active {
++  border-color: var(--opentv-edge);
++  color: var(--opentv-ink);
++  background: var(--opentv-tint);
++}
++
++.opentv-catalog-rail .cat-card.active .cat-name,
++.opentv-live .live-group.active .live-group-count,
++.opentv-live .live-channel.active .live-channel-lines {
++  color: var(--opentv-ink);
++}
++
++.opentv-catalog-results {
++  min-width: 0;
++}
++
++.opentv-catalog-results .sub-bar {
++  padding: 10px 12px;
++  margin: 0 0 15px;
++  border: 1px solid var(--border);
++  border-radius: 13px;
++  background: var(--opentv-panel);
++}
++
++.opentv-live .live-layout {
++  grid-template-columns: clamp(176px, 18vw, 228px) minmax(0, 1fr);
++  gap: 16px;
++}
++
++.opentv-live .live-layout.is-playing {
++  grid-template-columns: minmax(0, 1fr) clamp(242px, 26vw, 335px);
++  grid-template-rows: max-content 1fr;
++}
++
++.opentv-live .live-groups {
++  top: 13px;
++  max-height: calc(100vh - 196px);
++}
++
++.opentv-live .live-search {
++  border: 1px solid var(--border);
++  border-radius: 8px;
++  background: var(--bg);
++}
++
++.opentv-live .live-search:focus-within {
++  border-color: var(--opentv-edge);
++}
++
++.opentv-live .live-group {
++  min-height: 31px;
++  border: 1px solid transparent;
++}
++
++.opentv-live .live-layout.is-playing .live-main {
++  display: contents;
++}
++
++.opentv-live .live-layout.is-playing .live-groups {
++  grid-area: 1 / 2;
++  position: static;
++  max-height: 195px;
++}
++
++.opentv-live .live-layout.is-playing .live-stage-wrap {
++  grid-area: 1 / 1 / span 2;
++}
++
++.opentv-live .live-layout.is-playing .opentv-channel-guide {
++  grid-area: 2 / 2;
++}
++
++.opentv-live .live-stage-wrap {
++  gap: 9px;
++}
++
++.opentv-live .live-stage-head {
++  padding: 0 3px 3px;
++}
++
++.opentv-live .live-stage-name {
++  font-size: 19px;
++  font-weight: 700;
++  overflow-wrap: anywhere;
++}
++
++.opentv-live .live-stage {
++  max-height: 56vh;
++}
++
++.opentv-live .live-channels-head {
++  margin-bottom: 10px;
++  flex-wrap: wrap;
++}
++
++.opentv-live .live-channels-head h2 {
++  margin: 0 auto 0 0;
++  padding: 0;
++}
++
++.opentv-live .live-channels-head .grow {
++  display: none;
++}
++
++.opentv-live .live-channels {
++  grid-template-columns: repeat(auto-fill, minmax(min(178px, 100%), 1fr));
++  gap: 8px;
++}
++
++.opentv-live .live-layout.is-playing .live-channels {
++  grid-template-columns: minmax(0, 1fr);
++  max-height: clamp(185px, 37vh, 390px);
++  overflow-y: auto;
++  padding: 2px 3px 3px;
++}
++
++.opentv-live .live-channel {
++  min-height: 46px;
++  gap: 8px;
++  border-radius: 9px;
++}
++
++.opentv-channel-icon {
++  display: grid;
++  place-items: center;
++  flex: 0 0 26px;
++  height: 26px;
++  border-radius: 7px;
++  color: var(--opentv-ink);
++  background: var(--opentv-tint);
++}
++
++@media (max-width: 1120px) {
++  .opentv-header {
++    column-gap: 12px;
++  }
++
++  .opentv-tools .opentv-tool span:not(.spin) {
++    display: none;
++  }
++}
+diff --git a/out/renderer/assets/index-gjyGiPB_.js b/out/renderer/assets/index-gjyGiPB_.js
+index 095a16b..cce006d 100644
+--- a/out/renderer/assets/index-gjyGiPB_.js
++++ b/out/renderer/assets/index-gjyGiPB_.js
+@@ -17386,8 +17386,8 @@ const useApp = create((set, get2) => ({
+ function applyTheme(settings) {
+   const root = document.documentElement;
+   if (settings.accent) {
+-    root.style.setProperty("--accent", settings.accent);
+-    root.style.setProperty("--accent-hover", shade(settings.accent, -12));
++    root.style.setProperty("--accent-base", settings.accent);
++    root.style.setProperty("--accent-base-hover", shade(settings.accent, -12));
+   }
+   root.dataset.density = settings.density;
+ }
+@@ -17519,107 +17519,290 @@ function Icon({ name, size = 18, className, strokeWidth = 1.6 }) {
+     }
+   );
+ }
+-function Sidebar() {
+-  const collapsed = useApp((s2) => s2.settings?.sidebarCollapsed ?? false);
+-  const sites = useApp((s2) => s2.sites);
+-  const sources = useApp((s2) => s2.sources);
+-  const updateSettings = useApp((s2) => s2.updateSettings);
+-  const enabledSites = sites.filter((s2) => s2.enabled && !s2.unsupported).length;
+-  const nav = [
+-    { to: "/", label: "首页", icon: "home" },
+-    { to: "/search", label: "分类浏览", icon: "grid" },
+-    { to: "/live", label: "电视直播", icon: "live" },
+-    { to: "/library", label: "收藏与历史", icon: "star" },
+-    { to: "/sites", label: "影视源", icon: "layers", count: enabledSites },
+-    { to: "/settings", label: "设置", icon: "settings", count: sources.length || void 0 }
+-  ];
+-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("aside", { className: `sidebar${collapsed ? " collapsed" : ""}`, children: [
+-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "sidebar-brand", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sidebar-logo", children: "T" }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sidebar-name", children: "TVBox Desktop" })
+-    ] }),
+-    /* @__PURE__ */ jsxRuntimeExports.jsx("nav", { className: "sidebar-nav", children: nav.map((item) => /* @__PURE__ */ jsxRuntimeExports.jsxs(
+-      NavLink,
+-      {
+-        to: item.to,
+-        end: item.to === "/",
+-        className: ({ isActive }) => `nav-item${isActive ? " active" : ""}`,
+-        title: item.label,
+-        children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "nav-icon", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: item.icon }) }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "nav-label", children: item.label }),
+-          item.count ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "nav-count", children: item.count }) : null
+-        ]
+-      },
+-      item.to
+-    )) }),
+-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "sidebar-foot", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(
+-      "button",
+-      {
+-        type: "button",
+-        className: "nav-item",
+-        title: collapsed ? "展开侧栏" : "收起侧栏",
+-        onClick: () => void updateSettings({ sidebarCollapsed: !collapsed }),
+-        children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "nav-icon", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: collapsed ? "chevron-right" : "chevron-left" }) }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "nav-label", children: "收起侧栏" })
+-        ]
+-      }
+-    ) })
++const OPEN_TV_LOGO = "data:image/png;base64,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";
++const OPEN_TV_NAV = [
++  { to: "/", label: "首页" },
++  { to: "/search", label: "分类浏览" },
++  { to: "/live", label: "电视直播" },
++  { to: "/library", label: "收藏与历史" }
++];
++
++function OpenTvBrand() {
++  return jsxRuntimeExports.jsxs(Link, { to: "/", className: "opentv-brand", children: [
++    jsxRuntimeExports.jsx("img", { src: OPEN_TV_LOGO, alt: "", draggable: false }),
++    jsxRuntimeExports.jsx("span", { children: "OpenTV" })
++  ] });
++}
++
++function OpenTvNav() {
++  return jsxRuntimeExports.jsx("nav", { className: "opentv-nav", "aria-label": "主导航", children: OPEN_TV_NAV.map(({ to, label }) => (
++    jsxRuntimeExports.jsx(NavLink, { to, end: to === "/", children: label }, to)
++  )) });
++}
++
++function OpenTvToolLink({ to, label, icon }) {
++  return jsxRuntimeExports.jsxs(NavLink, { to, className: "opentv-tool", title: label, "aria-label": label, children: [
++    jsxRuntimeExports.jsx(Icon, { name: icon, size: 16 }),
++    jsxRuntimeExports.jsx("span", { children: label })
+   ] });
+ }
++function ThemeToggle() {
++  const [theme, setTheme] = reactExports.useState(() => document.documentElement.dataset.theme === "light" ? "light" : "dark");
++  function toggleTheme() {
++    const nextTheme = theme === "dark" ? "light" : "dark";
++    document.documentElement.dataset.theme = nextTheme;
++    setTheme(nextTheme);
++    try {
++      localStorage.setItem("tvboxDesktop.theme", nextTheme);
++    } catch {
++      // Keep the selected theme for this window if storage is unavailable.
++    }
++  }
++  return jsxRuntimeExports.jsx("button", {
++    type: "button",
++    className: "btn btn-sm theme-toggle",
++    "aria-pressed": theme === "dark",
++    title: theme === "dark" ? "切换到浅色模式" : "切换到深色模式",
++    onClick: toggleTheme,
++    children: "深色模式"
++  });
++}
++
++const SEARCH_HISTORY_KEY = "tvbox.search-history.v1";
++const SEARCH_HISTORY_LIMIT = 32;
++function normalizeSearchTerm(term) {
++  return term.trim().normalize("NFKC").toLowerCase();
++}
++function readRecentSearches() {
++  try {
++    const stored = JSON.parse(localStorage.getItem(SEARCH_HISTORY_KEY) ?? "[]");
++    if (Array.isArray(stored)) {
++      return stored.filter((term) => typeof term === "string" && term.trim()).slice(0, SEARCH_HISTORY_LIMIT);
++    }
++  } catch {
++    // A missing or unreadable history should not prevent searching.
++  }
++  return [];
++}
++function searchHistoryGroups(keyword, recentSearches, watchHistory) {
++  const needle = normalizeSearchTerm(keyword);
++  const seen = new Set();
++  function matchingTitles(titles, limit) {
++    const matches = [];
++    for (const title of titles) {
++      if (typeof title !== "string") continue;
++      const key = normalizeSearchTerm(title);
++      if (!key || !key.includes(needle) || seen.has(key)) continue;
++      seen.add(key);
++      matches.push(title.trim());
++      if (matches.length >= limit) break;
++    }
++    return matches;
++  }
++  const watchTitles = Array.isArray(watchHistory) ? watchHistory.map((item) => item?.name) : [];
++  return [
++    { kind: "search", label: "搜索历史", items: matchingTitles(recentSearches, 6) },
++    { kind: "watch", label: "观看历史", items: matchingTitles(watchTitles, 4) }
++  ].filter((group) => group.items.length > 0);
++}
+ function TopBar() {
+   const navigate = useNavigate();
+   const location2 = useLocation();
+   const info2 = useApp((s2) => s2.info);
+   const syncAll = useApp((s2) => s2.syncAll);
+   const syncing = useApp((s2) => s2.syncing);
++
++  const watchHistory = useApp((s2) => s2.history);
++  const searchInput = reactExports.useRef(null);
+   const [keyword, setKeyword] = reactExports.useState("");
++  const [recentSearches, setRecentSearches] = reactExports.useState(readRecentSearches);
++  const [historyOpen, setHistoryOpen] = reactExports.useState(false);
++  const [activeIndex, setActiveIndex] = reactExports.useState(-1);
+   const busy = Object.keys(syncing).length > 0;
++  const historyGroups = reactExports.useMemo(
++    () => searchHistoryGroups(keyword, recentSearches, watchHistory),
++    [keyword, recentSearches, watchHistory]
++  );
++  const options = historyGroups.flatMap((group) => group.items);
++  const recentOptions = historyGroups.find((group) => group.kind === "search")?.items ?? [];
++  const expanded = historyOpen && options.length > 0;
++  const panelOpen = expanded || (historyOpen && recentSearches.length > 0);
++  const activeOption = expanded && options[activeIndex] !== void 0 ? searchOptionId(activeIndex) : void 0;
+   reactExports.useEffect(() => {
++    closeHistory();
+     if (location2.pathname === "/search") {
+       const wd = new URLSearchParams(location2.search).get("wd") ?? "";
+       setKeyword(wd);
+     }
+   }, [location2]);
+-  function submit() {
+-    const wd = keyword.trim();
+-    if (!wd) return;
+-    navigate(`/search?wd=${encodeURIComponent(wd)}`);
++  reactExports.useEffect(() => {
++    if (activeOption) document.getElementById(activeOption)?.scrollIntoView({ block: "nearest" });
++  }, [activeOption]);
++  function searchOptionId(index) {
++    return "topbar-search-option-" + index;
++  }
++  function closeHistory() {
++    setHistoryOpen(false);
++    setActiveIndex(-1);
++  }
++
++  function updateRecentSearches(next) {
++    setRecentSearches(next);
++    setActiveIndex(-1);
++    searchInput.current?.focus();
++    try {
++      localStorage.setItem(SEARCH_HISTORY_KEY, JSON.stringify(next));
++    } catch {
++      // Searches remain usable without persistent storage.
++    }
++  }
++  function deleteRecentSearch(term) {
++    const key = normalizeSearchTerm(term);
++    updateRecentSearches(recentSearches.filter((item) => normalizeSearchTerm(item) !== key));
+   }
+-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "topbar", children: [
+-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "search-box", children: [
++  function submit(value) {
++    const wd = value.trim();
++    if (!wd) return;
++    const key = normalizeSearchTerm(wd);
++    const next = [wd, ...recentSearches.filter((term) => normalizeSearchTerm(term) !== key)].slice(0, SEARCH_HISTORY_LIMIT);
++    updateRecentSearches(next);
++    setKeyword(wd);
++    closeHistory();
++    navigate("/search?wd=" + encodeURIComponent(wd));
++  }
++  function onSearchKeyDown(event) {
++    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
++    if (event.key === "Escape" && historyOpen) {
++      event.preventDefault();
++      searchInput.current?.focus();
++      closeHistory();
++      return;
++    }
++    if (event.target !== searchInput.current) return;
++    if (event.key === "Enter") {
++      event.preventDefault();
++      submit(expanded ? options[activeIndex] ?? keyword : keyword);
++    } else if (options.length && (event.key === "ArrowDown" || event.key === "ArrowUp")) {
++      event.preventDefault();
++      const forward = event.key === "ArrowDown";
++      const first = forward ? 0 : options.length - 1;
++      setActiveIndex(!expanded || activeIndex < 0 ? first : (activeIndex + (forward ? 1 : -1) + options.length) % options.length);
++      setHistoryOpen(true);
++    }
++  }
++  return /* @__PURE__ */ jsxRuntimeExports.jsxs("header", { className: "topbar opentv-header", children: [
++    jsxRuntimeExports.jsx(OpenTvBrand, {}),
++    jsxRuntimeExports.jsx(OpenTvNav, {}),
++    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", {
++      className: "search-box",
++      onBlur: (event) => {
++        const next = event.relatedTarget;
++        if (!(next instanceof Node) || !event.currentTarget.contains(next)) closeHistory();
++      },
++      onKeyDown: onSearchKeyDown,
++      children: [
+       /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "search-icon", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: "search", size: 15 }) }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsx(
+-        "input",
+-        {
+-          value: keyword,
+-          placeholder: "搜索影片、剧集、动漫…（回车聚合全部站点）",
+-          onChange: (e) => setKeyword(e.target.value),
+-          onKeyDown: (e) => {
+-            if (e.key === "Enter") submit();
+-          }
++
++      /* @__PURE__ */ jsxRuntimeExports.jsx("input", {
++        ref: searchInput,
++        value: keyword,
++        placeholder: "搜索影片、剧集或动漫",
++        role: "combobox",
++        "aria-label": "搜索影片、剧集、动漫",
++        "aria-autocomplete": "list",
++        "aria-expanded": expanded,
++        "aria-controls": expanded ? "topbar-search-history" : void 0,
++        "aria-activedescendant": activeOption,
++        autoComplete: "off",
++        onFocus: () => setHistoryOpen(true),
++        onClick: () => setHistoryOpen(true),
++        onChange: (event) => {
++          setKeyword(event.target.value);
++          setActiveIndex(-1);
++          setHistoryOpen(true);
+         }
+-      )
+-    ] }),
+-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "topbar-spacer" }),
+-    /* @__PURE__ */ jsxRuntimeExports.jsxs(
+-      "button",
+-      {
+-        type: "button",
+-        className: "btn btn-ghost btn-sm",
+-        disabled: busy,
+-        onClick: () => void syncAll(),
+-        title: "重新拉取所有已启用的配置源",
++      }),
++      panelOpen ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", {
++        className: "search-history-panel",
+         children: [
+-          busy ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: "refresh", size: 14 }),
+-          " 同步配置"
++          recentSearches.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", {
++            className: "search-history-heading search-history-toolbar",
++            children: [
++              /* @__PURE__ */ jsxRuntimeExports.jsx("span", { children: "搜索历史" }),
++              /* @__PURE__ */ jsxRuntimeExports.jsx("button", {
++                className: "search-history-clear",
++                type: "button",
++                "aria-label": "清空搜索历史",
++                title: "清空搜索历史",
++                onMouseDown: (event) => event.preventDefault(),
++                onClick: () => updateRecentSearches([]),
++                children: "清空"
++              })
++            ]
++          }) : null,
++          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", {
++            className: "search-history-content",
++            children: [
++              expanded ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", {
++                id: "topbar-search-history",
++                role: "listbox",
++                "aria-label": "历史记录",
++                children: historyGroups.map((group) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", {
++                  className: "search-history-group",
++                  role: "group",
++                  "aria-label": group.label,
++                  children: [
++                    group.kind === "watch" ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", {
++                      className: "search-history-heading",
++                      "aria-hidden": true,
++                      children: group.label
++                    }) : null,
++                    group.items.map((term) => {
++                      const index = options.indexOf(term);
++                      return /* @__PURE__ */ jsxRuntimeExports.jsx("button", {
++                        id: searchOptionId(index),
++                        className: group.kind === "search" ? "search-history-option search-history-option-removable" : "search-history-option",
++                        type: "button",
++                        role: "option",
++                        tabIndex: -1,
++                        "aria-selected": index === activeIndex,
++                        onMouseDown: (event) => event.preventDefault(),
++                        onClick: () => submit(term),
++                        title: term,
++                        children: term
++                      }, term);
++                    })
++                  ]
++                }, group.kind))
++              }) : null,
++              recentOptions.length > 0 ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", {
++                className: "search-history-actions",
++                role: "group",
++                "aria-label": "删除搜索历史",
++                children: recentOptions.map((term) => /* @__PURE__ */ jsxRuntimeExports.jsx("button", {
++                  className: "search-history-remove",
++                  type: "button",
++                  "aria-label": "删除搜索历史 " + term,
++                  title: "删除此搜索记录",
++                  onMouseDown: (event) => event.preventDefault(),
++                  onClick: () => deleteRecentSearch(term),
++                  children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: "close", size: 13 })
++                }, term))
++              }) : null
++            ]
++          })
+         ]
+-      }
+-    ),
+-    /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "tag tag-outline mono", title: `用户数据目录：${info2?.userData ?? ""}`, children: [
+-      "v",
+-      info2?.version ?? "0.1.0"
++      }) : null
++    ] }),
++    jsxRuntimeExports.jsxs("div", { className: "opentv-tools", children: [
++      jsxRuntimeExports.jsx(OpenTvToolLink, { to: "/sites", label: "影视源", icon: "layers" }),
++      jsxRuntimeExports.jsx(OpenTvToolLink, { to: "/settings", label: "设置", icon: "settings" }),
++      jsxRuntimeExports.jsx("button", {
++        type: "button", className: "opentv-tool opentv-sync", disabled: busy,
++        onClick: () => void syncAll(), title: "同步所有启用的配置源", "aria-label": "同步配置",
++        children: busy ? jsxRuntimeExports.jsx("span", { className: "spin" }) : jsxRuntimeExports.jsx(Icon, { name: "refresh", size: 16 })
++      }),
++      jsxRuntimeExports.jsx("span", { className: "opentv-version mono", title: "OpenTV 版本", children: "v" + (info2?.version ?? "0.1.1") })
+     ] })
+   ] });
+ }
+@@ -17704,243 +17887,87 @@ function watchPercent(item) {
+   return Math.min(100, Math.max(0, Math.round(item.position / item.duration * 100)));
+ }
+ function Home() {
+-  const sources = useApp((s2) => s2.sources);
+-  const sites = useApp((s2) => s2.sites);
+-  const history = useApp((s2) => s2.history);
+-  const home = useApp((s2) => s2.home);
+-  const homeLoading = useApp((s2) => s2.homeLoading);
+-  const homeLoaded = useApp((s2) => s2.homeLoaded);
+-  const loadHome = useApp((s2) => s2.loadHome);
+-  const syncAll = useApp((s2) => s2.syncAll);
+-  const syncing = useApp((s2) => s2.syncing);
++  const history = useApp((state) => state.history);
++  const home = useApp((state) => state.home);
++  const homeLoading = useApp((state) => state.homeLoading);
++  const homeLoaded = useApp((state) => state.homeLoaded);
++  const loadHome = useApp((state) => state.loadHome);
+   reactExports.useEffect(() => {
+     if (!homeLoaded && !homeLoading) void loadHome();
+   }, [homeLoaded, homeLoading, loadHome]);
+-  const stats = reactExports.useMemo(() => {
+-    const usable = sites.filter((s2) => s2.enabled && !s2.unsupported);
+-    const searchable = usable.filter((s2) => s2.searchable);
+-    const tested = sites.filter((s2) => typeof s2.health === "number" && s2.health >= 0);
+-    const avg = tested.length ? Math.round(tested.reduce((sum, s2) => sum + (s2.health ?? 0), 0) / tested.length) : 0;
+-    return { usable: usable.length, searchable: searchable.length, avg, tested: tested.length };
+-  }, [sites]);
+-  const lastSync = sources.reduce((max, s2) => Math.max(max, s2.lastSync), 0);
+-  const busy = Object.keys(syncing).length > 0;
+-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "page", children: [
+-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "hero", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "hero-title", children: "TVBox Desktop" }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("p", { className: "hero-sub", children: [
+-        "纯白极简的 Windows 影视聚合客户端 · 配置订阅 · 分类浏览 · 多线路选集播放 · 电视直播。 当前 ",
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("b", { children: "M1 到 M4 都已完成" }),
+-        "：配置源与影视源管理、聚合搜索与分类浏览、详情选集、 内嵌播放器与一键转外部播放器（会自动检测本机装了哪个）、m3u/txt 直播、收藏与观看历史、 网页线路自动换出真播放地址，以及下面这几行「最近更新」内容位都能用了。"
+-      ] }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "hero-actions", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx(NavLink, { to: "/settings", className: "btn btn-primary", children: "管理配置源" }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs(NavLink, { to: "/sites", className: "btn", children: [
+-          "管理影视源（",
+-          stats.usable,
+-          "）"
+-        ] }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: "btn", disabled: busy, onClick: () => void syncAll(), children: [
+-          busy ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: "refresh", size: 15 }),
+-          " 同步全部配置"
+-        ] }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: "btn", disabled: homeLoading, onClick: () => void loadHome(true), children: [
+-          homeLoading ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "spin" }) : /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: "refresh", size: 15 }),
+-          " 刷新内容位"
+-        ] })
+-      ] })
+-    ] }),
+-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "stat-grid", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "stat", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "stat-label", children: "配置源" }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "stat-value", children: [
+-          sources.length,
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("small", { children: [
+-            "个 / 启用 ",
+-            sources.filter((s2) => s2.enabled).length
+-          ] })
+-        ] })
+-      ] }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "stat", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "stat-label", children: "影视源总数" }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "stat-value", children: [
+-          sites.length,
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("small", { children: "个" })
+-        ] })
+-      ] }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "stat", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "stat-label", children: "可用影视源" }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "stat-value", children: [
+-          stats.usable,
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("small", { children: [
+-            "其中可搜索 ",
+-            stats.searchable
+-          ] })
+-        ] })
+-      ] }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "stat", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "stat-label", children: "平均响应" }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "stat-value", style: { color: stats.avg ? "var(--success)" : void 0 }, children: [
+-          stats.avg || "—",
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("small", { children: stats.avg ? "ms" : `已测 ${stats.tested} 个` })
+-        ] })
+-      ] })
+-    ] }),
+-    history.length ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section-head", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "section-title", children: "继续观看" }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "section-more", children: /* @__PURE__ */ jsxRuntimeExports.jsx(NavLink, { to: "/library", children: "全部记录 →" }) })
+-      ] }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "continue-row", children: history.slice(0, 6).map((group) => {
+-        const item = group.items[0];
+-        const pct = watchPercent(item);
+-        const to = `/play/${encodeURIComponent(item.siteKey)}/${encodeURIComponent(item.vodId)}/${item.lineIndex}/${item.epIndex}`;
+-        return /* @__PURE__ */ jsxRuntimeExports.jsxs(Link, { className: "continue-card", to, children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "continue-poster", children: [
+-            /* @__PURE__ */ jsxRuntimeExports.jsx(Poster, { src: item.pic ?? group.pic, name: group.name }),
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "continue-play", children: /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: "play", size: 16 }) })
+-          ] }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "continue-body", children: [
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "continue-title truncate", title: group.name, children: group.name }),
+-            /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "continue-sub truncate", children: [
+-              item.epName || `第 ${item.epIndex + 1} 集`,
+-              " · ",
+-              relativeTime(item.updatedAt),
+-              group.items.length > 1 ? ` · ${group.items.length} 个源` : ""
++
++  const featured = home.find((section) => section.title.startsWith("电影"))?.items.find((item) => item.vod_pic)
++    ?? home.find((section) => section.items.some((item) => item.vod_pic))?.items.find((item) => item.vod_pic);
++  const featuredPath = featured ? "/detail/" + encodeURIComponent(featured.siteKey) + "/" + encodeURIComponent(featured.vod_id) : "/search";
++  const metadata = featured ? [featured.type_name, featured.vod_year, featured.vod_remarks].filter(Boolean).join(" · ") : "按分类找片，或打开电视直播。";
++
++  return jsxRuntimeExports.jsxs("div", { className: "page opentv-home", children: [
++    jsxRuntimeExports.jsxs("div", { className: "opentv-home-lead", children: [
++      jsxRuntimeExports.jsxs("section", { className: "opentv-feature" + (featured ? " has-feature" : ""), "aria-labelledby": "opentv-feature-title", children: [
++        featured ? jsxRuntimeExports.jsx("div", { className: "opentv-feature-art", "aria-hidden": "true", children: jsxRuntimeExports.jsx(Poster, { src: featured.vod_pic, name: featured.vod_name }) }) : null,
++        jsxRuntimeExports.jsxs("div", { className: "opentv-feature-copy", children: [
++          featured ? jsxRuntimeExports.jsx("p", { className: "opentv-feature-label", children: "最近更新" }) : null,
++          jsxRuntimeExports.jsx("h1", { id: "opentv-feature-title", title: featured?.vod_name, children: featured?.vod_name || "电影、剧集与直播" }),
++          jsxRuntimeExports.jsx("p", { className: "opentv-feature-sub", children: metadata }),
++          jsxRuntimeExports.jsxs("div", { className: "opentv-feature-actions", children: [
++            jsxRuntimeExports.jsxs(Link, { to: featuredPath, className: "opentv-feature-link", children: [
++              jsxRuntimeExports.jsx(Icon, { name: featured ? "play" : "grid", size: 16 }),
++              featured ? "查看详情" : "浏览分类"
+             ] }),
+-            pct !== null ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "continue-bar", title: `已看 ${pct}%`, children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { style: { width: `${pct}%` } }) }) : null
++            jsxRuntimeExports.jsxs(Link, { to: featured ? "/search" : "/live", className: "opentv-feature-link secondary", children: [
++              featured ? "浏览分类" : "电视直播",
++              jsxRuntimeExports.jsx(Icon, { name: "chevron-right", size: 14 })
++            ] })
+           ] })
+-        ] }, group.key);
+-      }) })
+-    ] }) : null,
+-    home.length ? home.map((section) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section-head", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section-title", children: [
+-          section.title,
+-          section.origin === "default" ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tag tag-outline", style: { marginLeft: 8 }, children: "自动" }) : null
+-        ] }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "section-more", children: section.error ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-3", title: section.error, children: section.error }) : /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-3", children: [
+-            section.items.length,
+-            " 条"
+-          ] }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx(NavLink, { to: "/search", style: { marginLeft: 8 }, children: "去分类浏览 →" })
+-        ] }) })
+-      ] }),
+-      section.items.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "home-row", children: section.items.map((vod) => /* @__PURE__ */ jsxRuntimeExports.jsx(VodCard, { vod }, `${vod.siteKey}-${vod.vod_id}`)) }) : null
+-    ] }, section.key)) : null,
+-    homeLoading && !home.length ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section-head", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "section-title", children: "正在读取各站点的最近更新…" }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "section-more", children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-3", children: "第一次会慢一点" }) })
+-      ] }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "home-row", children: Array.from({ length: 6 }, (_, i) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "vod-card", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "skeleton sk-poster" }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "vod-card-body", children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "skeleton sk-line" }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "skeleton sk-line-short" })
+-        ] })
+-      ] }, i)) })
+-    ] }) : null,
+-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section-head", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "section-title", children: "配置源状态" }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section-more", children: [
+-          "最近同步：",
+-          relativeTime(lastSync),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx(NavLink, { to: "/settings", style: { marginLeft: 8 }, children: "管理 →" })
+         ] })
+       ] }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "panel", children: /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list", children: sources.map((source) => /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "list-row", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `dot ${source.error ? "bad" : source.lastSync ? "ok" : ""}` }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "list-row-main", children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list-row-title", children: source.name }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list-row-sub", children: source.kind === "url" ? source.url : `本地文件 · ${source.url}` })
++      jsxRuntimeExports.jsxs("aside", { className: "opentv-resume", "aria-labelledby": "opentv-resume-title", children: [
++        jsxRuntimeExports.jsxs("div", { className: "opentv-resume-head", children: [
++          jsxRuntimeExports.jsx("h2", { id: "opentv-resume-title", children: "继续观看" }),
++          jsxRuntimeExports.jsx(Link, { to: "/library", children: "全部记录" })
+         ] }),
+-        source.error ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tag tag-danger", title: source.error, children: "同步失败" }) : null,
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "tag tag-outline", children: [
+-          source.siteCount,
+-          " 站"
+-        ] }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "tag tag-outline", children: [
+-          source.liveCount,
+-          " 直播"
+-        ] }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "tag tag-outline", children: [
+-          source.parseCount,
+-          " 解析"
+-        ] }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "fs-12 text-3 nowrap", children: relativeTime(source.lastSync) })
+-      ] }, source.id)) }) })
++        history.length ? jsxRuntimeExports.jsx("div", { className: "opentv-resume-items", children: history.slice(0, 3).map((group) => {
++          const item = group.items[0];
++          const percent = watchPercent(item);
++          const to = "/play/" + encodeURIComponent(item.siteKey) + "/" + encodeURIComponent(item.vodId) + "/" + item.lineIndex + "/" + item.epIndex;
++          return jsxRuntimeExports.jsxs(Link, { className: "continue-card", to, children: [
++            jsxRuntimeExports.jsx(Poster, { src: item.pic ?? group.pic, name: group.name, className: "continue-poster" }),
++            jsxRuntimeExports.jsxs("div", { className: "continue-body", children: [
++              jsxRuntimeExports.jsx("div", { className: "continue-title truncate", title: group.name, children: group.name }),
++              jsxRuntimeExports.jsx("div", { className: "continue-sub truncate", children: [item.epName || "第 " + (item.epIndex + 1) + " 集", relativeTime(item.updatedAt)].join(" · ") }),
++              percent !== null ? jsxRuntimeExports.jsx("div", { className: "continue-bar", title: "已看 " + percent + "%", children: jsxRuntimeExports.jsx("span", { style: { width: percent + "%" } }) }) : null
++            ] }),
++            jsxRuntimeExports.jsx(Icon, { name: "play", size: 16 })
++          ] }, group.key);
++        }) }) : jsxRuntimeExports.jsxs("div", { className: "opentv-resume-empty", children: [
++          jsxRuntimeExports.jsx("div", { className: "opentv-resume-symbol", children: jsxRuntimeExports.jsx(Icon, { name: "play", size: 22 }) }),
++          jsxRuntimeExports.jsx("p", { children: "还没有观看记录" })
++        ] })
++      ] })
+     ] }),
+-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section-head", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "section-title", children: "影视源概览（按类型）" }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "section-more", children: /* @__PURE__ */ jsxRuntimeExports.jsx(NavLink, { to: "/sites", children: "全部影视源 →" }) })
+-      ] }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "stat-grid", children: [3, 1, 4, 0, 2].map((type) => {
+-        const group = sites.filter((s2) => s2.type === type);
+-        if (!group.length) return null;
+-        return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "stat", children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "stat-label", children: SITE_TYPE_LABEL[type] }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "stat-value", children: [
+-            group.length,
+-            /* @__PURE__ */ jsxRuntimeExports.jsxs("small", { children: [
+-              "启用 ",
+-              group.filter((s2) => s2.enabled).length
+-            ] })
+-          ] })
+-        ] }, type);
+-      }) })
++    jsxRuntimeExports.jsxs("div", { className: "opentv-shelves-head", children: [
++      jsxRuntimeExports.jsx("h2", { children: "片库更新" }),
++      jsxRuntimeExports.jsxs("button", { type: "button", className: "btn btn-ghost", disabled: homeLoading, onClick: () => void loadHome(true), children: [
++        homeLoading ? jsxRuntimeExports.jsx("span", { className: "spin" }) : jsxRuntimeExports.jsx(Icon, { name: "refresh", size: 14 }),
++        homeLoading ? "正在加载" : "刷新首页"
++      ] })
+     ] }),
+-    /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "section-head", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "section-title", children: "开发里程碑" }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "section-more", children: "详见项目根目录「功能框架.txt」" })
++    home.map((section) => jsxRuntimeExports.jsxs("section", { className: "opentv-shelf", children: [
++      jsxRuntimeExports.jsxs("div", { className: "opentv-shelf-head", children: [
++        jsxRuntimeExports.jsx("h3", { children: section.title.replace(/\s*[·・]\s*最近更新$/, "") }),
++        section.items.length ? jsxRuntimeExports.jsxs(Link, { to: "/search", children: ["分类浏览", jsxRuntimeExports.jsx(Icon, { name: "chevron-right", size: 13 })] }) : null
+       ] }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "milestones", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "milestone done", children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "milestone-head", children: [
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "milestone-code", children: "M1" }),
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tag tag-success", children: "已完成" })
+-          ] }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "milestone-title", children: "项目骨架 + 纯白 UI + 配置源管理" }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "milestone-desc", children: "Electron/React/TS 工程、设计变量体系、配置源增删同步、影视源列表与连通性测试。" })
+-        ] }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "milestone done", children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "milestone-head", children: [
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "milestone-code", children: "M2" }),
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tag tag-success", children: "已完成" })
+-          ] }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "milestone-title", children: "聚合搜索 + 详情选集 + 播放器" }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "milestone-desc", children: "多站点并发搜索与同名合并、线路与剧集解析、ArtPlayer + hls.js 播放、 自动挑可播放线路、一键转外部播放器。" })
+-        ] }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "milestone done", children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "milestone-head", children: [
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "milestone-code", children: "M3" }),
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tag tag-success", children: "已完成" })
+-          ] }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "milestone-title", children: "直播 + 收藏 / 历史" }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "milestone-desc", children: "m3u 与 txt 分组直播源解析、频道分组与多线路、收藏夹、观看历史与首页继续观看。" })
+-        ] }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "milestone done", children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "milestone-head", children: [
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "milestone-code", children: "M4" }),
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tag tag-success", children: "已完成" })
+-          ] }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "milestone-title", children: "解析接口 + 首页内容位 + 外部播放器" }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "milestone-desc", children: "网页型地址自动换出真实播放地址（先自己读播放页，读不出来才按排行问解析接口）； 首页内容位（读配置 home.sections，没配就每个源一条「最近更新」）； 设置页一键检测本机播放器（扫常见路径 + 问系统默认打开方式）。" })
+-        ] }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "milestone doing", children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "milestone-head", children: [
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "milestone-code", children: "M5" }),
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "tag tag-accent", children: "下一步" })
+-          ] }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "milestone-title", children: "打包发布" }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "milestone-desc", children: "electron-builder 产出 NSIS 安装包与免安装 zip。" })
+-        ] })
+-      ] })
+-    ] })
++      section.items.length ? jsxRuntimeExports.jsx("div", { className: "home-row", children: section.items.map((vod) => (
++        jsxRuntimeExports.jsx(VodCard, { vod }, vod.siteKey + "-" + vod.vod_id)
++      )) }) : jsxRuntimeExports.jsx("p", { className: "text-3", children: section.error || "暂无更新" })
++    ] }, section.key)),
++    homeLoading && !home.length ? jsxRuntimeExports.jsx("div", { className: "home-row", "aria-hidden": "true", children: Array.from({ length: 8 }, (_, index) => (
++      jsxRuntimeExports.jsx("div", { className: "skeleton sk-poster" }, index)
++    )) }) : null,
++    !homeLoading && !home.length ? jsxRuntimeExports.jsx(EmptyState, {
++      title: "暂无片库更新", desc: "可以查看已启用的影视源，或刷新首页重试。",
++      actions: jsxRuntimeExports.jsx(Link, { to: "/sites", className: "btn", children: "管理影视源" })
++    }) : null
+   ] });
+ }
+ function EmptyState({
+@@ -18058,10 +18085,10 @@ function Search() {
+     if (!atBottom || !canLoadMore || browse.loadingMore) return;
+     void browseMore();
+   }, [atBottom, canLoadMore, browse.loadingMore, browse.page, browseMore]);
+-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "page", children: [
++  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: isBrowsing ? "page opentv-catalog" : "page opentv-results", children: [
+     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "page-head", children: [
+       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "page-title", children: isBrowsing ? "分类浏览" : "聚合搜索" }),
++        /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "page-title", children: isBrowsing ? "分类浏览" : "聚合搜索" }),
+         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "page-sub", children: isBrowsing ? /* @__PURE__ */ jsxRuntimeExports.jsx(BrowseSub, {}) : `「${search.wd}」· ${okSites.length}/${progressTotal} 个站点有响应 · 命中 ${hitCount} 条 · 合并后 ${merged.length} 部${hidden ? ` · 已挡掉 ${hidden} 条解说` : ""}` })
+       ] }),
+       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "page-actions", children: [
+@@ -18098,19 +18125,6 @@ function Search() {
+         actions: /* @__PURE__ */ jsxRuntimeExports.jsx(Link, { className: "btn btn-primary", to: "/sites", children: "前往影视源" })
+       }
+     ) : null,
+-    usable.length && isBrowsing ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+-      CategoryBar,
+-      {
+-        categories,
+-        loading: categoriesLoading,
+-        active: browse.bucket,
+-        onPick: (name) => {
+-          const bucket = categories.find((c) => c.name === name);
+-          void browseCategory(name, bucket && bucket.subs.length > 1 ? bucket.subs[0].name : "");
+-        }
+-      }
+-    ) : null,
+-    usable.length && isBrowsing && browse.bucket ? /* @__PURE__ */ jsxRuntimeExports.jsx(SubBar, {}) : null,
+     usable.length && !isBrowsing ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "chips", style: { marginBottom: 14 }, children: [
+       /* @__PURE__ */ jsxRuntimeExports.jsxs(
+         "button",
+@@ -18140,51 +18154,74 @@ function Search() {
+         r.siteKey
+       ))
+     ] }) : null,
+-    usable.length && (busy || source.length) ? visible.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "poster-grid", children: visible.map((vod) => /* @__PURE__ */ jsxRuntimeExports.jsx(VodCard, { vod }, `${vod.siteKey}-${vod.vod_id}`)) }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
+-      EmptyState,
+-      {
+-        title: busy ? "正在加载…" : "这里还没有内容",
+-        desc: busy ? "还有站点在返回数据，结果会陆续出现。" : isBrowsing ? "换个分类试试，或者到「影视源」页测试站点是否可用。" : "换个关键词试试，或者检查站点是否可用。"
+-      }
+-    ) : null,
+-    isBrowsing && browse.bucket && !browse.running ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "load-more", ref: sentinelRef, children: browse.error ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-3 fs-13", children: [
+-        "下一页加载失败：",
+-        browse.error
+-      ] }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: "btn", onClick: () => void browseMore(), children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: "refresh", size: 13 }),
+-        "重试"
++    jsxRuntimeExports.jsxs("div", { className: isBrowsing && usable.length ? "opentv-catalog-layout" : "opentv-results-layout", children: [
++      usable.length && isBrowsing ? jsxRuntimeExports.jsxs("aside", { className: "opentv-catalog-rail", "aria-label": "内容分类", children: [
++        jsxRuntimeExports.jsx("h2", { children: "内容分类" }),
++        /* @__PURE__ */ jsxRuntimeExports.jsx(
++          CategoryBar,
++          {
++            categories,
++            loading: categoriesLoading,
++            active: browse.bucket,
++            onPick: (name) => {
++              const bucket = categories.find((c) => c.name === name);
++              void browseCategory(name, bucket && bucket.subs.length > 1 ? bucket.subs[0].name : "");
++            }
++          }
++        )
++      ] }) : null,
++      jsxRuntimeExports.jsxs("div", { className: "opentv-catalog-results", children: [
++        usable.length && isBrowsing && browse.bucket ? /* @__PURE__ */ jsxRuntimeExports.jsx(SubBar, {}) : null,
++        usable.length && isBrowsing && !browse.bucket && !categoriesLoading && categories.length ? jsxRuntimeExports.jsx(EmptyState, {
++          icon: jsxRuntimeExports.jsx(Icon, { name: "grid", size: 24 }), title: "选择一个分类"
++        }) : null,
++        usable.length && (busy || source.length) ? visible.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "poster-grid", children: visible.map((vod) => /* @__PURE__ */ jsxRuntimeExports.jsx(VodCard, { vod }, `${vod.siteKey}-${vod.vod_id}`)) }) : /* @__PURE__ */ jsxRuntimeExports.jsx(
++          EmptyState,
++          {
++            title: busy ? "正在加载…" : "这里还没有内容",
++            desc: busy ? "还有站点在返回数据，结果会陆续出现。" : isBrowsing ? "换个分类试试，或者到「影视源」页测试站点是否可用。" : "换个关键词试试，或者检查站点是否可用。"
++          }
++        ) : null,
++        isBrowsing && browse.bucket && !browse.running ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "load-more", ref: sentinelRef, children: browse.error ? /* @__PURE__ */ jsxRuntimeExports.jsxs(jsxRuntimeExports.Fragment, { children: [
++          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-3 fs-13", children: [
++            "下一页加载失败：",
++            browse.error
++          ] }),
++          /* @__PURE__ */ jsxRuntimeExports.jsxs("button", { type: "button", className: "btn", onClick: () => void browseMore(), children: [
++            /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: "refresh", size: 13 }),
++            "重试"
++          ] })
++        ] }) : browse.loadingMore ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-3 fs-13 hstack", style: { gap: 8 }, children: [
++          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "spin" }),
++          "正在加载第 ",
++          browse.page + 1,
++          " / ",
++          browse.pageCount,
++          " 页…"
++        ] }) : browse.page < browse.pageCount ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-3 fs-13", children: [
++          "向下滚动自动加载 · 第 ",
++          browse.page,
++          " / ",
++          browse.pageCount,
++          " 页"
++        ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-3 fs-13", children: [
++          "已经到底了 · 共 ",
++          browse.page,
++          " 页"
++        ] }) }) : null,
++        !busy && source.length && failedSites.length ? /* @__PURE__ */ jsxRuntimeExports.jsxs("details", { className: "failed-sites", children: [
++          /* @__PURE__ */ jsxRuntimeExports.jsxs("summary", { children: [
++            failedSites.length,
++            " 个站点没有返回结果",
++            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-3 fs-12", children: "（点开看原因）" })
++          ] }),
++          /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list", children: failedSites.map((r) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list-row", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "list-row-main", children: [
++            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list-row-title", children: r.siteName }),
++            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list-row-sub", children: r.message })
++          ] }) }, r.siteKey)) })
++        ] }) : null
+       ] })
+-    ] }) : browse.loadingMore ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-3 fs-13 hstack", style: { gap: 8 }, children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "spin" }),
+-      "正在加载第 ",
+-      browse.page + 1,
+-      " / ",
+-      browse.pageCount,
+-      " 页…"
+-    ] }) : browse.page < browse.pageCount ? /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-3 fs-13", children: [
+-      "向下滚动自动加载 · 第 ",
+-      browse.page,
+-      " / ",
+-      browse.pageCount,
+-      " 页"
+-    ] }) : /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { className: "text-3 fs-13", children: [
+-      "已经到底了 · 共 ",
+-      browse.page,
+-      " 页"
+-    ] }) }) : null,
+-    !busy && source.length && failedSites.length ? /* @__PURE__ */ jsxRuntimeExports.jsxs("details", { className: "failed-sites", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("summary", { children: [
+-        failedSites.length,
+-        " 个站点没有返回结果",
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "text-3 fs-12", children: "（点开看原因）" })
+-      ] }),
+-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list", children: failedSites.map((r) => /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list-row", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "list-row-main", children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list-row-title", children: r.siteName }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "list-row-sub", children: r.message })
+-      ] }) }, r.siteKey)) })
+-    ] }) : null
++    ] })
+   ] });
+ }
+ function bucketSites(bucket) {
+@@ -18210,7 +18247,7 @@ function BrowseSub() {
+       " 条"
+     ] });
+   }
+-  return /* @__PURE__ */ jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, { children: "按类型浏览各个影视源的内容，选一个分类开始" });
++  return /* @__PURE__ */ jsxRuntimeExports.jsx(jsxRuntimeExports.Fragment, { children: "从各影视源按类型查找影片" });
+ }
+ function SubBar() {
+   const categories = useApp((s2) => s2.categories);
+@@ -61088,7 +61125,7 @@ class Hls {
+   }
+ }
+ Hls.defaultConfig = void 0;
+-function makeM3u8Loader(referer) {
++function makeM3u8Loader(referer, live) {
+   return function playM3u8(video, url, art) {
+     const host = art;
+     if (host.hls) {
+@@ -61099,10 +61136,9 @@ function makeM3u8Loader(referer) {
+       const hls = new Hls({
+         maxBufferLength: 30,
+         manifestLoadingTimeOut: 15e3,
+-        // 默认 abrEwmaDefaultEstimate 是 500kbps：多档直播会先从最低档起播，
+-        // 糊着放好几秒才慢慢往上爬。实测公开 IPTV 的 master 播放列表里
+-        // 多档的虽然只占少数，但档位差距能到 3 倍（691k–2231k），值得起播就给足。
+-        abrEwmaDefaultEstimate: 4e6,
++        // 直播从适中的带宽估计起步，由 HLS 自适应提升清晰度。
++        abrEwmaDefaultEstimate: live ? 1e6 : 4e6,
++        ...(live ? { startLevel: -1, testBandwidth: false, startFragPrefetch: true, progressive: !referer } : {}),
+         // 直播断流大多是短暂丢包，多给几次重试
+         manifestLoadingMaxRetry: 3,
+         levelLoadingMaxRetry: 4,
+@@ -61118,7 +61154,7 @@ function makeM3u8Loader(referer) {
+       hls.attachMedia(video);
+       host.hls = hls;
+       hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
+-        if (data.levels.length < 2) return;
++        if (live || data.levels.length < 2) return;
+         let best = 0;
+         let bestScore = (data.levels[0].height ?? 0) * 1e6 + (data.levels[0].bitrate ?? 0);
+         for (let i = 1; i < data.levels.length; i++) {
+@@ -61165,7 +61201,7 @@ function createArt(el, opts) {
+     // 显式传 undefined 会直接抛 `'option.type' require 'string' type, but got 'undefined'`
+     // 或 `'option.poster' ...`，而 React 没有错误边界时会把整棵组件树卸载 —— 整页白屏。
+     ...opts.poster ? { poster: opts.poster } : {},
+-    ...hls ? { type: "m3u8", customType: { m3u8: makeM3u8Loader(opts.referer) } } : {},
++    ...hls ? { type: "m3u8", customType: { m3u8: makeM3u8Loader(opts.referer, opts.live) } } : {},
+     autoplay: true,
+     volume: 0.8,
+     pip: true,
+@@ -61649,6 +61685,144 @@ function healthOf(urls, table) {
+   }
+   return { ok, dead, unknown };
+ }
++
++const LIVE_ROUTE_HISTORY_KEY = "tvbox.live-route-performance.v1";
++const LIVE_ROUTE_HISTORY_AGE = 7 * 24 * 60 * 60 * 1e3;
++const LIVE_ROUTE_HISTORY_LIMIT = 2000;
++let liveRouteHistory;
++function getLiveRouteHistory() {
++  if (liveRouteHistory) return liveRouteHistory;
++  liveRouteHistory = new Map();
++  try {
++    const saved = JSON.parse(localStorage.getItem(LIVE_ROUTE_HISTORY_KEY) ?? "[]");
++    if (!Array.isArray(saved)) return liveRouteHistory;
++    const oldest = Date.now() - LIVE_ROUTE_HISTORY_AGE;
++    for (const item of saved.slice(-LIVE_ROUTE_HISTORY_LIMIT)) {
++      if (Array.isArray(item) && typeof item[0] === "string" && item[1]?.at >= oldest) {
++        liveRouteHistory.set(item[0], item[1]);
++      }
++    }
++  } catch {
++    // Playback still works when local storage is unavailable.
++  }
++  return liveRouteHistory;
++}
++function recordLiveRoute(url, { startupMs, bufferRatio, failed }) {
++  const history = getLiveRouteHistory();
++  const now = Date.now();
++  const previous = history.get(url);
++  const entry = previous?.at >= now - LIVE_ROUTE_HISTORY_AGE ? { ...previous, at: now } : { at: now };
++  if (startupMs !== void 0) {
++    entry.startupMs = Number.isFinite(entry.startupMs) ? Math.round((entry.startupMs + startupMs) / 2) : startupMs;
++  }
++  if (bufferRatio !== void 0) {
++    entry.bufferRatio = Number.isFinite(entry.bufferRatio) ? (entry.bufferRatio + bufferRatio) / 2 : bufferRatio;
++    // A route that has recovered can compete again after a mostly smooth sample.
++    if (bufferRatio < 0.08) delete entry.failedAt;
++  }
++  if (failed) entry.failedAt = now;
++  history.delete(url);
++  history.set(url, entry);
++  if (history.size > LIVE_ROUTE_HISTORY_LIMIT) history.delete(history.keys().next().value);
++  try {
++    localStorage.setItem(LIVE_ROUTE_HISTORY_KEY, JSON.stringify([...history]));
++  } catch {
++    // Keep using this session's measurements if saving fails.
++  }
++}
++function preferredLiveLine(channel, health, excluded) {
++  const history = getLiveRouteHistory();
++  const now = Date.now();
++  let preferred = -1;
++  let best = Infinity;
++  for (const [index, line] of channel.urls.entries()) {
++    if (!line.url || excluded?.has(index)) continue;
++    const measured = history.get(line.url);
++    const recent = measured?.at >= now - LIVE_ROUTE_HISTORY_AGE ? measured : void 0;
++    const probe = health[line.url];
++    // An untested route can beat a route that has been slow or prone to buffering.
++    let score = Number.isFinite(recent?.startupMs)
++      ? recent.startupMs + (Number.isFinite(recent.bufferRatio) ? recent.bufferRatio : 0.025) * 22e3
++      : 4500 + (probe?.ok === false ? 1500 : probe?.ok ? 0 : 150);
++    if (Number.isFinite(recent?.failedAt)) {
++      const age = Math.max(0, now - recent.failedAt);
++      if (age < 10 * 60 * 1e3) score += 18e3;
++      else if (age < 24 * 60 * 60 * 1e3) score += 3500;
++    }
++    if (score < best) {
++      best = score;
++      preferred = index;
++    }
++  }
++  return preferred;
++}
++function observeLivePlayback(video, initialDelayMs, { onStart, onBuffering, onTrouble }) {
++  const sampleMs = 500;
++  let lastSampleAt = performance.now();
++  let lastPosition = video.currentTime;
++  let startupMs = initialDelayMs;
++  let starting = true;
++  let paused = false;
++  let startupReported = false;
++  let stallReported = false;
++  let samplesMs = 0;
++  let bufferingMs = 0;
++  let continuousBufferMs = 0;
++  const handlePause = () => { paused = true; };
++  const handlePlay = () => { paused = false; };
++  const saveSample = () => {
++    if (samplesMs < 5e3) return;
++    onBuffering(bufferingMs / samplesMs);
++    samplesMs = 0;
++    bufferingMs = 0;
++  };
++  const sample = () => {
++    const now = performance.now();
++    const elapsed = now - lastSampleAt;
++    const position = video.currentTime;
++    const advancing = !video.paused && !video.seeking && video.readyState >= 2 && position - lastPosition > 0.04;
++    lastSampleAt = now;
++    lastPosition = position;
++    if (elapsed > 2e3 || paused || video.ended || (!starting && (video.paused || video.seeking)) ||
++        (document.hidden && document.pictureInPictureElement !== video)) {
++      continuousBufferMs = 0;
++      return;
++    }
++    if (starting) {
++      startupMs += elapsed;
++      if (advancing) {
++        starting = false;
++        onStart(Math.round(startupMs));
++      } else if (!startupReported && startupMs >= 6500) {
++        startupReported = true;
++        onTrouble("直播起播超时");
++      }
++      return;
++    }
++    samplesMs += elapsed;
++    if (advancing) {
++      continuousBufferMs = 0;
++      stallReported = false;
++    } else {
++      bufferingMs += elapsed;
++      continuousBufferMs += elapsed;
++      if (!stallReported && continuousBufferMs >= 6e3) {
++        stallReported = true;
++        onTrouble("直播持续缓冲");
++      }
++    }
++    if (samplesMs >= 15e3) saveSample();
++  };
++  video.addEventListener("pause", handlePause);
++  video.addEventListener("play", handlePlay);
++  const timer = setInterval(sample, sampleMs);
++  return () => {
++    clearInterval(timer);
++    video.removeEventListener("pause", handlePause);
++    video.removeEventListener("play", handlePlay);
++    saveSample();
++  };
++}
+ function Live() {
+   const live = useApp((s2) => s2.live);
+   const liveLoading = useApp((s2) => s2.liveLoading);
+@@ -61658,14 +61832,18 @@ function Live() {
+   const notify = useApp((s2) => s2.notify);
+   const [group, setGroup] = reactExports.useState("");
+   const [kw, setKw] = reactExports.useState("");
+-  const [picked, setPicked] = reactExports.useState(null);
+-  const [lineIndex, setLineIndex] = reactExports.useState(0);
++  const [attempt, setAttempt] = reactExports.useState(null);
++  const picked = attempt?.channel ?? null;
++  const lineIndex = attempt?.index ?? 0;
+   const [pickSeq, setPickSeq] = reactExports.useState(0);
+   const [health, setHealth] = reactExports.useState({});
+   const [showDead, setShowDead] = reactExports.useState(false);
+   const [probing, setProbing] = reactExports.useState(false);
+-  const [picking, setPicking] = reactExports.useState(false);
+   const warmedRef = reactExports.useRef(/* @__PURE__ */ new Set());
++  const triedLines = reactExports.useRef(new Set());
++  const activeAttempt = reactExports.useRef(null);
++  const healthRef = reactExports.useRef(health);
++  reactExports.useEffect(() => { healthRef.current = health; }, [health]);
+   const stageWrapRef = reactExports.useRef(null);
+   const stageRef = reactExports.useRef(null);
+   const artRef = reactExports.useRef(null);
+@@ -61726,99 +61904,94 @@ function Live() {
+     [probe2]
+   );
+   reactExports.useEffect(() => {
+-    if (!channels.length) return;
+-    const timer = setTimeout(() => void warm(channels.slice(0, 60)), 400);
++    if (!channels.length || picked) return;
++    const firstLines = channels.slice(0, 8).map((channel) => ({ ...channel, urls: channel.urls.slice(0, 1) }));
++    const timer = setTimeout(() => void warm(firstLines), 700);
+     return () => clearTimeout(timer);
+-  }, [channels, warm]);
++  }, [channels, picked, warm]);
++
++  const beginLine = reactExports.useCallback((channel, index) => {
++    const next = { channel, index, at: performance.now() };
++    triedLines.current.add(index);
++    activeAttempt.current = next;
++    setAttempt(next);
++  }, []);
++  const tryNextLine = reactExports.useCallback((current, reason) => {
++    if (activeAttempt.current !== current) return false;
++    const { channel, index } = current;
++    recordLiveRoute(channel.urls[index].url, { failed: true });
++    const next = preferredLiveLine(channel, healthRef.current, triedLines.current);
++    if (next < 0) return false;
++    beginLine(channel, next);
++    notify(reason + "，已切换到第 " + (next + 1) + " / " + channel.urls.length + " 条线路", "warn");
++    return true;
++  }, [beginLine, notify]);
+   const rawUrl = picked?.urls[lineIndex]?.url ?? "";
+   const [resolved, setResolved] = reactExports.useState(null);
+-  const [resolving, setResolving] = reactExports.useState(false);
+-  const [resolveError, setResolveError] = reactExports.useState("");
+-  const [retrySeq, setRetrySeq] = reactExports.useState(0);
++  const [resolveFailure, setResolveFailure] = reactExports.useState(null);
++  const resolvedForLine = resolved?.attempt === attempt ? resolved : null;
++  const resolveError = resolveFailure?.attempt === attempt ? resolveFailure.message : "";
++  const resolving = !!rawUrl && !resolvedForLine && !resolveError;
++  const url = resolvedForLine?.url ?? "";
+   reactExports.useEffect(() => {
+-    if (!rawUrl) {
+-      setResolved(null);
+-      setResolveError("");
+-      setResolving(false);
+-      return;
+-    }
++    if (!rawUrl) return;
+     if (!isRoomUrl(rawUrl)) {
+-      setResolved({ url: rawUrl, referer: "" });
+-      setResolveError("");
+-      setResolving(false);
++      setResolved({ attempt, url: rawUrl, referer: "", delayMs: performance.now() - attempt.at });
+       return;
+     }
+     let cancelled = false;
+-    setResolving(true);
+-    setResolved(null);
+-    setResolveError("");
+-    void window.api.live.resolve(rawUrl).then((r) => {
+-      if (!cancelled) setResolved(r);
++    void window.api.live.resolve(rawUrl).then((result) => {
++      if (!cancelled && activeAttempt.current === attempt) {
++        setResolved({ ...result, attempt, delayMs: performance.now() - attempt.at });
++      }
+     }).catch((err) => {
+-      if (!cancelled) setResolveError(err.message);
+-    }).finally(() => {
+-      if (!cancelled) setResolving(false);
++      if (!cancelled && activeAttempt.current === attempt && !tryNextLine(attempt, "直播地址获取失败")) {
++        setResolveFailure({ attempt, message: err.message || "获取直播地址失败" });
++      }
+     });
+-    return () => {
+-      cancelled = true;
+-    };
+-  }, [rawUrl, retrySeq]);
+-  const url = resolved?.url ?? "";
+-  const latestRef = reactExports.useRef({ picked, lineIndex });
+-  reactExports.useEffect(() => {
+-    latestRef.current = { picked, lineIndex };
+-  }, [picked, lineIndex]);
++    return () => { cancelled = true; };
++  }, [attempt, rawUrl, tryNextLine]);
+   reactExports.useEffect(() => {
+     const el = stageRef.current;
+-    if (!el || !url) return;
++    if (!el || !url || !resolvedForLine || activeAttempt.current !== attempt) return;
+     el.innerHTML = "";
+     const art = createArt(el, {
+       url,
+-      referer: resolved?.referer || void 0,
++      referer: resolvedForLine.referer || void 0,
+       accent: settings?.accent,
+       live: true
+     });
+     artRef.current = art;
++    let disposed = false;
++    const stopMonitoring = observeLivePlayback(art.video, resolvedForLine.delayMs, {
++      onStart: (startupMs) => recordLiveRoute(rawUrl, { startupMs }),
++      onBuffering: (bufferRatio) => recordLiveRoute(rawUrl, { bufferRatio }),
++      onTrouble: (reason) => {
++        if (!disposed) tryNextLine(attempt, reason);
++      }
++    });
+     art.on("video:error", () => {
+-      const { picked: cur, lineIndex: idx } = latestRef.current;
+-      const total = cur?.urls.length ?? 0;
+-      if (cur && idx + 1 < total) {
+-        setLineIndex(idx + 1);
+-        notify(`这条线路拉不起来，已自动换到第 ${idx + 2} / ${total} 条`, "warn");
+-        return;
++      if (disposed || activeAttempt.current !== attempt) return;
++      if (!tryNextLine(attempt, "这条线路拉流失败")) {
++        art.notice.show = "这个频道拉流失败，可以重新选择线路";
+       }
+-      art.notice.show = "这个频道拉流失败，换一条线路试试";
+     });
+     return () => {
++      disposed = true;
++      stopMonitoring();
+       artRef.current = null;
+       art.destroy(false);
+     };
+-  }, [url, resolved?.referer, settings?.accent, notify]);
++  }, [attempt, rawUrl, url, resolvedForLine, settings?.accent, tryNextLine]);
+   const play2 = reactExports.useCallback(
+-    async (channel) => {
+-      setPicked(channel);
+-      setPickSeq((n2) => n2 + 1);
+-      const known = channel.urls.findIndex((u) => isHttpUrl(u.url) && health[u.url]?.ok);
+-      if (known >= 0) {
+-        setLineIndex(known);
+-        return;
+-      }
+-      setLineIndex(0);
+-      const urls = channel.urls.map((u) => u.url).filter(isHttpUrl);
+-      if (!urls.length) return;
+-      setPicking(true);
+-      try {
+-        const next = await probe2(urls);
+-        const hit = next ? channel.urls.findIndex((u) => next[u.url]?.ok) : -1;
+-        if (hit > 0) setLineIndex(hit);
+-        else if (next && hit < 0) {
+-          notify(`${channel.name}：${urls.length} 条线路都没拉起来，可以换一个频道试试`, "warn");
+-        }
+-      } finally {
+-        setPicking(false);
+-      }
++    (channel) => {
++      const index = preferredLiveLine(channel, health);
++      if (index < 0) return;
++      triedLines.current.clear();
++      beginLine(channel, index);
++      setPickSeq((seq) => seq + 1);
+     },
+-    [health, notify, probe2]
++    [beginLine, health]
+   );
+   reactExports.useEffect(() => {
+     if (!pickSeq) return;
+@@ -61861,9 +62034,9 @@ function Live() {
+   }, [channels, health]);
+   const shown = showDead ? channels : visible;
+   if (!liveSourceCount && !live?.total) {
+-    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "page", children: [
++    return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "page opentv-live", children: [
+       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "page-head", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "page-title", children: "电视直播" }),
++        /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "page-title", children: "电视直播" }),
+         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "page-sub", children: "来自配置源 lives 字段的直播频道" })
+       ] }) }),
+       /* @__PURE__ */ jsxRuntimeExports.jsx(
+@@ -61879,10 +62052,10 @@ function Live() {
+   }
+   const failed = live?.sources.filter((s2) => s2.error) ?? [];
+   const channelCount = groups.reduce((n2, g) => n2 + g.channels.length, 0);
+-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "page", children: [
++  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "page opentv-live", children: [
+     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "page-head", children: [
+       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { children: [
+-        /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "page-title", children: "电视直播" }),
++        /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "page-title", children: "电视直播" }),
+         /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "page-sub", children: liveLoading ? "正在拉取频道列表…" : `${groups.length} 个分组 · ${channelCount} 个频道 · 来自 ${live?.sources.length ?? 0} 个直播源` })
+       ] }),
+       /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "page-actions", children: [
+@@ -61933,15 +62106,16 @@ function Live() {
+         desc: "可能是源已失效，或者用的是本站还不支持的格式。点右上角「重新拉取」再试一次。"
+       }
+     ) : null,
+-    live?.total ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "live-layout", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsxs("aside", { className: "live-groups", children: [
++    live?.total ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: picked ? "live-layout is-playing" : "live-layout", children: [
++      /* @__PURE__ */ jsxRuntimeExports.jsxs("aside", { className: "live-groups", "aria-label": "频道分组", children: [
++        jsxRuntimeExports.jsx("h2", { className: "opentv-guide-heading", children: "频道分组" }),
+         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "live-search", children: [
+           /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: "search", size: 14 }),
+           /* @__PURE__ */ jsxRuntimeExports.jsx(
+             "input",
+             {
+               className: "input",
+-              placeholder: "搜频道名",
++              placeholder: "搜频道名", "aria-label": "搜频道名",
+               value: kw,
+               onChange: (e) => setKw(e.target.value)
+             }
+@@ -61977,7 +62151,10 @@ function Live() {
+                   type: "button",
+                   className: `chip chip-source${i === lineIndex ? " active" : ""}`,
+                   title: h ? `${u.url}（${h.ok ? `正常 ${h.ms}ms` : h.error}）` : u.url,
+-                  onClick: () => setLineIndex(i),
++                  onClick: () => {
++                  triedLines.current.clear();
++                  beginLine(picked, i);
++                },
+                   children: [
+                     i === lineIndex ? /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: "check", size: 12 }) : null,
+                     h ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: `dot ${h.ok ? "ok" : "bad"}` }) : null,
+@@ -62024,7 +62201,10 @@ function Live() {
+               {
+                 type: "button",
+                 className: "btn btn-ghost btn-sm",
+-                onClick: () => setRetrySeq((n2) => n2 + 1),
++                onClick: () => {
++                  triedLines.current.clear();
++                  beginLine(picked, lineIndex);
++                },
+                 children: [
+                   /* @__PURE__ */ jsxRuntimeExports.jsx(Icon, { name: "refresh", size: 13 }),
+                   "重试"
+@@ -62038,53 +62218,54 @@ function Live() {
+               roomPlatform(rawUrl) ?? "平台",
+               "换播放地址…"
+             ] })
+-          ] }) : picking ? /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "live-stage live-stage-msg", children: [
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "spin" }),
+-            /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "live-stage-msg-desc", children: "正在挑一条能用的线路…" })
+           ] }) : /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "live-stage", ref: stageRef }),
+           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "player-url mono", title: url || rawUrl, children: /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "player-url-text", children: url || rawUrl }) })
+         ] }) : null,
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "live-channels-head", children: [
+-          /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
+-            "共 ",
+-            channels.length,
+-            " 个频道",
+-            hidden.length ? ` · 其中 ${hidden.length} 个没探到可用线路` : ""
+-          ] }),
+-          /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grow" }),
+-          hidden.length || showDead ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+-            "button",
+-            {
+-              type: "button",
+-              className: "btn btn-ghost btn-sm",
+-              onClick: () => setShowDead((v) => !v),
+-              children: showDead ? `隐藏这 ${hidden.length} 个不可用` : `显示 ${hidden.length} 个不可用`
+-            }
+-          ) : null
+-        ] }),
+-        /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "live-channels", children: [
+-          shown.map((c) => {
+-            const h = healthOf(
+-              c.urls.map((u) => u.url),
+-              health
+-            );
+-            const dead = h.ok === 0 && h.unknown === 0;
+-            return /* @__PURE__ */ jsxRuntimeExports.jsxs(
++        jsxRuntimeExports.jsxs("section", { className: "opentv-channel-guide", "aria-label": "频道列表", children: [
++          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "live-channels-head", children: [
++            jsxRuntimeExports.jsx("h2", { className: "opentv-guide-heading", children: kw ? "搜索结果" : group || "全部频道" }),
++            /* @__PURE__ */ jsxRuntimeExports.jsxs("span", { children: [
++              "共 ",
++              channels.length,
++              " 个频道",
++              hidden.length ? ` · 其中 ${hidden.length} 个没探到可用线路` : ""
++            ] }),
++            /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "grow" }),
++            hidden.length || showDead ? /* @__PURE__ */ jsxRuntimeExports.jsx(
+               "button",
+               {
+                 type: "button",
+-                className: `live-channel${picked?.name === c.name ? " active" : ""}${dead ? " is-dead" : ""}`,
+-                title: h.ok ? `${h.ok} 条线路已确认可用` : void 0,
+-                onClick: () => void play2(c),
+-                children: [
+-                  /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "live-channel-name truncate", children: c.name }),
+-                  dead ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "live-channel-lines live-channel-dead", children: "不可用" }) : c.urls.length > 1 ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "live-channel-lines", children: h.ok ? `${h.ok}/${c.urls.length} 线` : `${c.urls.length} 线` }) : null
+-                ]
+-              },
+-              `${c.group}::${c.name}`
+-            );
+-          }),
+-          !shown.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "field-hint", children: kw ? "没有匹配的频道。" : hidden.length ? `这个分组下 ${hidden.length} 个频道都没探到可用线路，可以点上面的「显示」看看。` : "这个分组下没有频道。" }) : null
++                className: "btn btn-ghost btn-sm",
++                onClick: () => setShowDead((v) => !v),
++                children: showDead ? `隐藏这 ${hidden.length} 个不可用` : `显示 ${hidden.length} 个不可用`
++              }
++            ) : null
++          ] }),
++          /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "live-channels", children: [
++            shown.map((c) => {
++              const h = healthOf(
++                c.urls.map((u) => u.url),
++                health
++              );
++              const dead = h.ok === 0 && h.unknown === 0;
++              return /* @__PURE__ */ jsxRuntimeExports.jsxs(
++                "button",
++                {
++                  type: "button",
++                  className: `live-channel${picked?.name === c.name ? " active" : ""}${dead ? " is-dead" : ""}`,
++                  title: h.ok ? `${h.ok} 条线路已确认可用` : void 0,
++                  onClick: () => void play2(c),
++                  children: [
++                    jsxRuntimeExports.jsx("span", { className: "opentv-channel-icon", children: jsxRuntimeExports.jsx(Icon, { name: "live", size: 15 }) }),
++                    /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "live-channel-name truncate", children: c.name }),
++                    dead ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "live-channel-lines live-channel-dead", children: "不可用" }) : c.urls.length > 1 ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "live-channel-lines", children: h.ok ? `${h.ok}/${c.urls.length} 线` : `${c.urls.length} 线` }) : null
++                  ]
++                },
++                `${c.group}::${c.name}`
++              );
++            }),
++            !shown.length ? /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "field-hint", children: kw ? "没有匹配的频道。" : hidden.length ? `这个分组下 ${hidden.length} 个频道都没探到可用线路，可以点上面的「显示」看看。` : "这个分组下没有频道。" }) : null
++          ] })
+         ] })
+       ] })
+     ] }) : null
+@@ -63092,6 +63273,10 @@ function GeneralSettings({ settings, onPatch }) {
+           ),
+           /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "field-hint", children: "单个站点搜索与详情请求的最长等待时间" })
+         ] }),
++        jsxRuntimeExports.jsxs("div", { className: "field", style: { flex: "0 0 122px" }, children: [
++          jsxRuntimeExports.jsx("label", { children: "界面主题" }),
++          jsxRuntimeExports.jsx(ThemeToggle, {})
++        ] }),
+         /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "field", children: [
+           /* @__PURE__ */ jsxRuntimeExports.jsx("label", { children: "界面密度" }),
+           /* @__PURE__ */ jsxRuntimeExports.jsxs(
+@@ -63344,15 +63529,14 @@ function App() {
+   }, [init]);
+   if (!ready) {
+     return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "boot", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "boot-logo", children: "T" }),
++      /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "boot-logo opentv-logo", children: jsxRuntimeExports.jsx("img", { src: OPEN_TV_LOGO, alt: "OpenTV" }) }),
+       /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "boot-text", children: "正在加载本地配置…" })
+     ] });
+   }
+   const noSources = sources.length === 0;
+-  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "app-shell", children: [
+-    /* @__PURE__ */ jsxRuntimeExports.jsx(Sidebar, {}),
++  return /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "app-shell opentv-shell", children: [
++    jsxRuntimeExports.jsx(TopBar, {}),
+     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "app-main", children: [
+-      /* @__PURE__ */ jsxRuntimeExports.jsx(TopBar, {}),
+       /* @__PURE__ */ jsxRuntimeExports.jsx("main", { className: "app-content", children: /* @__PURE__ */ jsxRuntimeExports.jsxs(Routes, { children: [
+         /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/", element: noSources ? /* @__PURE__ */ jsxRuntimeExports.jsx(FirstRun, {}) : /* @__PURE__ */ jsxRuntimeExports.jsx(Home, {}) }),
+         /* @__PURE__ */ jsxRuntimeExports.jsx(Route, { path: "/search", element: /* @__PURE__ */ jsxRuntimeExports.jsx(Search, {}) }),
+@@ -63373,9 +63557,9 @@ function FirstRun() {
+   const addPreset = useApp((s2) => s2.addPreset);
+   const [busy, setBusy] = reactExports.useState("");
+   return /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "page", children: /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "first-run", children: [
+-    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "first-run-logo", children: "T" }),
+-    /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "first-run-title", children: "欢迎使用 TVBox Desktop" }),
+-    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "first-run-desc", children: "这是一个纯白极简的 Windows 影视聚合客户端。软件本身不提供任何内容， 请先添加一个 JSON 配置源（订阅地址或本地配置文件），之后即可聚合搜索、多线路选集播放。" }),
++    /* @__PURE__ */ jsxRuntimeExports.jsx("div", { className: "first-run-logo opentv-logo", children: /* @__PURE__ */ jsxRuntimeExports.jsx("img", { src: OPEN_TV_LOGO, alt: "", draggable: false }) }),
++    /* @__PURE__ */ jsxRuntimeExports.jsx("h1", { className: "first-run-title", children: "欢迎使用 OpenTV" }),
++    /* @__PURE__ */ jsxRuntimeExports.jsx("p", { className: "first-run-desc", children: "添加本地配置文件或订阅地址，即可聚合搜索片源、按分类浏览和播放电视直播。" }),
+     /* @__PURE__ */ jsxRuntimeExports.jsxs("div", { className: "first-run-actions", children: [
+       /* @__PURE__ */ jsxRuntimeExports.jsx(NavLink, { to: "/settings", className: "btn btn-primary", children: "前往添加配置源" }),
+       /* @__PURE__ */ jsxRuntimeExports.jsx(NavLink, { to: "/sites", className: "btn", children: "查看影视源" })
+diff --git a/out/renderer/index.html b/out/renderer/index.html
+index ab0e360..087c245 100644
+--- a/out/renderer/index.html
++++ b/out/renderer/index.html
+@@ -11,7 +11,15 @@
+       http-equiv="Content-Security-Policy"
+       content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: http: https:; media-src 'self' data: blob: http: https:; connect-src 'self' data: blob: http: https: ws: wss:; font-src 'self' data:;"
+     />
+-    <title>TVBox Desktop</title>
++    <title>OpenTV</title>
++    <link rel="icon" type="image/png" href="data:image/png;base64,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" />
++    <script>
++      try {
++        document.documentElement.dataset.theme = localStorage.getItem("tvboxDesktop.theme") === "light" ? "light" : "dark";
++      } catch {
++        document.documentElement.dataset.theme = "dark";
++      }
++    </script>
+     <script type="module" crossorigin src="./assets/index-gjyGiPB_.js"></script>
+     <link rel="stylesheet" crossorigin href="./assets/index-Bif4ebnn.css">
+   </head>
+diff --git a/package.json b/package.json
+index c464da8..9b8e3bd 100644
+--- a/package.json
++++ b/package.json
+@@ -1,7 +1,7 @@
+ {
+   "name": "tvbox-desktop",
+-  "version": "0.1.0",
+-  "description": "TVBox Desktop - 纯白极简的 Windows 影视聚合客户端",
++  "version": "0.1.1",
++  "description": "OpenTV - Windows 影视聚合与直播客户端",
+   "main": "./out/main/index.js",
+   "license": "MIT",
+   "private": true,

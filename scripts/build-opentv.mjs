@@ -112,8 +112,9 @@ for (const [name, record] of oldArchive.records) {
 }
 
 const root = fileURLToPath(new URL("../", import.meta.url));
+const { version } = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
 const upstream = path.resolve(process.argv[2] || ".");
-const output = path.resolve(process.argv[3] || path.join(root, "dist", "OpenTV-Windows-x64"));
+const output = path.resolve(process.argv[3] || path.join(root, "dist", `OpenTV-v${version}-Windows-x64`));
 const baseline = path.join(upstream, "resources", "app.asar");
 if (!process.argv[2] || !fs.existsSync(baseline)) {
   console.error("用法：node scripts/build-opentv.mjs <解压后的 TVBox Desktop v0.1.0 目录> [输出目录]");
@@ -140,12 +141,13 @@ try {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, originalArchive.data(file));
   }
-  const patchFile = path.join(root, "patches", "opentv-v0.1.0.patch");
+  const patchFile = path.join(root, "patches", `opentv-v${version}.patch`);
   const result = spawnSync("git", ["-c", "core.autocrlf=false", "apply", "--whitespace=nowarn", patchFile], { cwd: scratch, encoding: "utf8" });
   expect(result.status === 0, result.error?.message || result.stderr || "无法应用 OpenTV 补丁。");
   const changes = new Map(changedFiles.map(file => [file, fs.readFileSync(path.join(scratch, file), "utf8")]));
+  expect(JSON.parse(changes.get("package.json")).version === version, "应用版本与构建版本不匹配。");
   const openTv = buildArchive(original, changes);
-  expect(sha256(openTv) === "5a437ffb2c8cd8c60e3b80bc5722892bcfb6cd57a119e60ab02a3239420242ed", "构建的 app.asar 与已验证版本不匹配。");
+  expect(sha256(openTv) === "3774b01c1c459e00ee43333533b0d157632f74f382213089b101a01472ca484c", "构建的 app.asar 与已验证版本不匹配。");
   const executable = NtExecutable.from(fs.readFileSync(path.join(upstream, "TVBox Desktop.exe")));
   const resources = NtExecutableResource.from(executable);
   const iconGroups = Resource.IconGroupEntry.fromEntries(resources.entries);
@@ -153,6 +155,20 @@ try {
   const [iconGroup] = iconGroups;
   const ico = Data.IconFile.from(fs.readFileSync(path.join(root, "assets", "opentv.ico")));
   Resource.IconGroupEntry.replaceIconsForResource(resources.entries, iconGroup.id, iconGroup.lang, ico.icons.map(icon => icon.data));
+  const versionInfo = Resource.VersionInfo.fromEntries(resources.entries);
+  expect(versionInfo.length === 1, "上游程序版本信息与预期不符。");
+  const [metadata] = versionInfo;
+  metadata.setFileVersion(version);
+  metadata.setProductVersion(version);
+  for (const language of metadata.getAllLanguagesForStringValues()) {
+    metadata.setStringValues(language, {
+      FileDescription: "OpenTV",
+      ProductName: "OpenTV",
+      FileVersion: version,
+      ProductVersion: version
+    });
+  }
+  metadata.outputToResourceEntries(resources.entries);
   resources.outputResource(executable);
 
   fs.mkdirSync(path.dirname(output), { recursive: true });

@@ -4,13 +4,17 @@
 
 OpenTV 是基于 TVBox Desktop v0.1.0 的 Windows 影视聚合与直播客户端。可以跨片源搜索电影、剧集和动漫，按分类浏览，从观看记录接着看。
 
-- **电视直播**根据本机的起播速度和缓冲情况选择线路，起播超时或连续缓冲时尝试备用线路。
+- **首页**展示近期更新的影片和继续观看入口。
+- **分类浏览**可通过左侧分类栏和子分类筛选影片。
+- **电视直播**在播放器右侧显示频道列表，根据本机的起播速度和缓冲情况选择线路。
 - **搜索历史**可以单条删除或清空，观看记录在「收藏与历史」中单独管理。
 - **显示模式**可在「设置 → 通用」切换深浅色。
 
 ## 使用
 
-从 [Releases](../../releases) 下载 Windows x64 便携包，解压后运行 `OpenTV.exe`。可在「设置」中导入本地配置文件或订阅地址。配置和使用记录保存在程序目录的 `data/` 中。 便携包内附 `public-vod.json`，可从「设置 → 配置源」导入。
+下载 `OpenTV-v0.1.1-Windows-x64.zip`，解压后运行 `OpenTV.exe`。 [下载 OpenTV](https://github.com/FrankAlden/OpenTV/releases/latest)
+
+可在「设置 → 配置源」中导入本地配置文件或订阅地址，便携包里附有 `public-vod.json`。如果从旧版升级，将旧版程序目录里的 `data/` 复制到新版目录即可带上原有配置和记录。
 
 ## 复现构建
 
@@ -21,7 +25,7 @@ npm.cmd ci --ignore-scripts
 node scripts/build-opentv.mjs "C:\path\to\TVBox Desktop"
 ```
 
-输出位于 `dist/OpenTV-Windows-x64/`。
+输出位于 `dist/OpenTV-v0.1.1-Windows-x64/`。
 
 ## 许可证
 
