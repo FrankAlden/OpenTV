@@ -1,0 +1,14 @@
+{
+  "name":"OpenTV 电视版公开配置",
+  "sites":[
+    {"name":"光速资源","type":"cms","api":"https://api.guangsuapi.com/api.php/provide/vod"},
+    {"name":"无尽资源","type":"cms","api":"https://api.wujinapi.com/api.php/provide/vod"},
+    {"name":"豪华资源","type":"cms","api":"https://hhzyapi.com/api.php/provide/vod"},
+    {"name":"魔都资源","type":"cms","api":"https://caiji.moduapi.cc/api.php/provide/vod"}
+  ],
+  "lives":[
+    {"name":"IPTV 公共列表","url":"https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u"},
+    {"name":"IPTV-org","url":"https://iptv-org.github.io/iptv/countries/cn.m3u"},
+    {"name":"公开 IPv4","url":"https://live.zbds.top/tv/iptv4.txt"}
+  ]
+}

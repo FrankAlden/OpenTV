@@ -1,0 +1,11 @@
+<resources>
+    <string name="app_name" translatable="false">OpenTV</string>
+    <style name="OpenTV" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowFullscreen">true</item>
+        <item name="android:windowBackground">#08111B</item>
+        <item name="android:colorAccent">#81EFD2</item>
+        <item name="android:windowContentTransitions">false</item>
+        <item name="android:navigationBarColor">#08111B</item>
+    </style>
+</resources>

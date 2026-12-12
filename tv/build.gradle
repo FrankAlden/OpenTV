@@ -1,0 +1,7 @@
+plugins {
+    id 'com.android.application' version '8.7.3' apply false
+}
+tasks.wrapper {
+    gradleVersion = '8.10.2'
+    distributionSha256Sum = '31c55713e40233a8303827ceb42ca48a47267a0ad4bab9177123121e71524c26'
+}
