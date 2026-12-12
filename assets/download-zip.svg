@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 238 64" width="238" height="64" role="img" aria-label="下载免安装版 ZIP · 175.6 MB">
+  <rect width="238" height="64" rx="12" fill="#1a3444"/>
+  <g fill="#f1fffc" transform="translate(23 19) scale(1.08)"><path fill="none" stroke="#b9fdec" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" d="M2 4h20v5H2zM4 9v12h16V9M10 13h4"/></g>
+  <g fill="#f1fffc" font-family="Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">
+    <text x="65" y="28" font-weight="700" font-size="18">下载免安装版</text>
+    <text x="65" y="48" font-size="14">ZIP · 175.6 MB</text>
+  </g>
+</svg>

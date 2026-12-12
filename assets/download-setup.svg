@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 238 64" width="238" height="64" role="img" aria-label="下载安装版 Windows x64 · 116.4 MB">
+  <rect width="238" height="64" rx="12" fill="#81efcf"/>
+  <g fill="#05251f" transform="translate(23 19) scale(1.08)"><path d="M1 4 10 2.7v8.5H1zM11.6 2.5 23 1v10.2H11.6zM1 12.8h9v8.4L1 20zm10.6 0H23V23l-11.4-1.6z"/></g>
+  <g fill="#05251f" font-family="Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">
+    <text x="65" y="28" font-weight="700" font-size="18">下载安装版</text>
+    <text x="65" y="48" font-size="14">Windows x64 · 116.4 MB</text>
+  </g>
+</svg>
