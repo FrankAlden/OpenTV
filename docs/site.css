@@ -31,7 +31,7 @@ header { position: absolute; inset: 0 0 auto; z-index: 2; justify-content: space
 nav { position: absolute; left: 50%; transform: translateX(-50%); gap: clamp(1.6rem, 3.3vw, 3rem); white-space: nowrap }
 nav a { font-size: .96rem; font-weight: 500; padding-block: .65rem; text-shadow: 0 1px 7px #041220 }
 .source { gap: .58rem; font-weight: 600; font-size: .95rem; padding: .42rem 1rem; border: 1px solid #ffffff47; border-radius: 100px; background: #0614264a }
-.source:hover, .portable:hover { background: #183649c9; border-color: #ffffff9c }
+.source:hover, .tv-download:hover { background: #183649c9; border-color: #ffffff9c }
 nav a:hover, .meta a:hover, footer a:hover, .copy:hover, .watch:hover { color: var(--mint) }
 .hero { position: relative; isolation: isolate }
 .backdrop { position: absolute; inset: 0; z-index: -1; background: url(assets/shore.webp) 70% 50% /cover no-repeat }
@@ -48,13 +48,13 @@ h1 span { color: var(--mint); letter-spacing: -.055em }
 .tagline { font-weight: 550; font-size: clamp(1.34rem, 1.92vw, 1.96rem); letter-spacing: .035em; line-height: 1.55; text-shadow: 0 2px 15px #021322 }
 .actions { gap: 1rem; margin-top: clamp(2rem, 2.9vw, 2.75rem); flex-wrap: wrap; scroll-margin-top: 4rem }
 .action { min-height: 3.58rem; justify-content: center; gap: .65rem; padding: .75rem 1.65rem; font-size: 1.06rem; font-weight: 650; border-radius: .8rem }
-.primary { color: #052120; background: var(--mint); box-shadow: 0 7px 36px #47e9c027 }
-.primary:hover { background: #aaffea; transform: translateY(-2px) }
-.portable { border: 1px solid #d8ecff59; background: #14243685; backdrop-filter: blur(12px) }
+.primary, .tv-install { color: #052120; background: var(--mint); box-shadow: 0 7px 36px #47e9c027 }
+.primary:hover, .tv-install:hover { background: #aaffea; transform: translateY(-2px) }
+.tv-download { border: 1px solid #bfece0a1; background: #0a202eb8; backdrop-filter: blur(12px) }
 .meta { margin-top: 1.15rem; font-size: .91rem; color: #ccdae7; gap: .88rem; letter-spacing: .01em }
 .meta span { display: flex; align-items: center; gap: .88rem }
 .meta span::before, .meta span::after { content: ""; width: 3px; height: 3px; border-radius: 50%; background: #a9bdcd }
-.meta a:last-child, .quiet, article a, .faq-list a { text-decoration: underline; text-decoration-color: #96bbca78; text-underline-offset: .3em }
+.meta a, .quiet, article a, .faq-list a { text-decoration: underline; text-decoration-color: #96bbca78; text-underline-offset: .3em }
 .watch { position: absolute; bottom: 10.5%; right: 0; gap: .68rem; font-size: .96rem; font-weight: 600; text-shadow: 0 1px 8px #051121 }
 .disc, .screen span, .dialog-head button { display: grid; place-items: center; border-radius: 50%; background: #07152770; border: 1px solid #ffffff73; backdrop-filter: blur(10px) }
 .disc { height: 2.88rem; width: 2.88rem; transition: transform .25s, background-color .25s }
@@ -77,6 +77,13 @@ figcaption { color: #d9e3ed; text-align: center; font-size: 1.1rem; padding: 1.6
 .screen:hover span { color: var(--mint); border-color: var(--mint) }
 .hint { margin-top: 1.4rem; text-align: center; color: #9eadbd; font-size: .9rem }
 .band { background: linear-gradient(112deg,#0c2229,#101c2a 52%,#101b28); border-block: 1px solid #ffffff0d }
+#tv-guide { background: radial-gradient(ellipse at 79% 45%, #113a42, transparent 61%), #0a161f }
+#tv-guide .living-room { grid-template-columns: 38fr 56fr; align-items: center }
+#tv-guide h2 { margin-top: .75rem; font-size: clamp(1.63rem, 2.62vw, 2.29rem); text-wrap: balance }
+#tv-guide .screen img { aspect-ratio: 16/9 }
+#tv-guide figcaption { color: var(--soft); font-size: .95rem; padding: 1.3rem 0 0 }
+.tv-install { margin-top: 1.65rem; width: fit-content; max-width: 100%; padding-inline: 1.25rem }
+.tv-links { display: flex; gap: 1.7rem }
 .split { display: grid; grid-template-columns: 31fr 63fr; gap: 6%; padding-block: clamp(4rem,7vw,7rem); max-width: 1080px }
 h2 { font-size: clamp(1.9rem,3vw,2.65rem); line-height: 1.23; letter-spacing: -.025em }
 .sub { margin-top: 1.25rem; color: var(--soft) }
@@ -125,7 +132,8 @@ dialog::backdrop { background: #03070eeb; backdrop-filter: blur(12px) }
   .action { padding-inline: 1.1rem; font-size: 1rem; min-height: 3.2rem }
   .backdrop { background-position-x: 72% }
   .backdrop::before { background: linear-gradient(to bottom,#030b18a6,transparent 23%,transparent 50%,var(--bg) 99%),linear-gradient(90deg,#04121cdb,transparent 88%) }
-  .split { grid-template-columns: 1fr; gap: 2rem }
+  .split, #tv-guide .living-room { grid-template-columns: 1fr; gap: 2rem }
+  nav a:last-child { display: none }
   nav { gap: 1.3rem }
   .brand { font-size: 1.3rem }
   .source { padding: .4rem .75rem }
@@ -176,5 +184,6 @@ dialog::backdrop { background: #03070eeb; backdrop-filter: blur(12px) }
 @media (max-width: 360px) {
   .action { padding-inline: .3rem; font-size: .84rem }
   .switcher a { font-size: .85rem }
-  .meta { gap: .6rem }
+  .meta, .meta span { gap: .6rem }
+  .eyebrow { letter-spacing: 0; font-size: .82rem }
 }

@@ -34,6 +34,15 @@ if (typeof dialog.showModal === "function") {
     media.replaceChildren(content);
     dialog.showModal();
   };
+  const tvExpand = document.querySelector("#tv-expand");
+  tvExpand.addEventListener("click", event => {
+    if (!regularClick(event)) return;
+    event.preventDefault();
+    const image = new Image();
+    image.src = tvExpand.href;
+    image.alt = tvExpand.querySelector("img").alt;
+    show("OpenTV 电视版 · 首页（示例）", image);
+  });
   expand.addEventListener("click", event => {
     if (!regularClick(event)) return;
     event.preventDefault();
@@ -52,7 +61,7 @@ if (typeof dialog.showModal === "function") {
     video.playsInline = true;
     video.muted = true;
     video.setAttribute("aria-label", "演示分类浏览、多源搜索、续播及电视换台，视频自带字幕");
-    show("OpenTV 功能演示 · 示例片库", video);
+    show("OpenTV 电脑版演示 · 示例片库", video);
     video.play().catch(() => { /* Native controls remain available. */ });
   });
   dialog.querySelector("button").addEventListener("click", () => dialog.close());
