@@ -3,21 +3,21 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>OpenTV 官方下载 | 安卓电视版 APK、Android TV 盒子与 Windows 电脑版</title>
-  <meta name="description" content="免费下载 OpenTV 电视版 APK 和 Windows 电脑版。在 Android TV、安卓电视盒子和电脑上搜索电影、追电视剧、看 IPTV 直播。支持遥控器操作、断点续播、直播自动换线。">
+  <title>OpenTV 官方下载 | 安卓手机版 APK、安卓电视版与 Windows 电脑版</title>
+  <meta name="description" content="免费下载 OpenTV 安卓手机版、Android TV 电视版和 Windows 电脑版。手机竖屏选片，横屏播放，支持多源搜索、断点续播、选集和电视直播。">
   <meta name="theme-color" content="#08121c">
   <link rel="canonical" href="https://frankalden.github.io/OpenTV/">
   <link rel="icon" href="assets/opentv.png" type="image/png">
   <link rel="preload" href="assets/shore.webp" as="image">
   <meta property="og:type" content="website">
   <meta property="og:locale" content="zh_CN">
-  <meta property="og:title" content="OpenTV · 在电视和电脑上看电影、追剧、看直播">
-  <meta property="og:description" content="免费开源的影视播放器。下载安卓电视和电视盒子 APK，或 Windows 电脑版。">
+  <meta property="og:title" content="OpenTV · 在手机、电视和电脑上看电影、追剧、看直播">
+  <meta property="og:description" content="下载 OpenTV 安卓手机、安卓电视和 Windows 电脑三个版本，查看安装指南。">
   <meta property="og:url" content="https://frankalden.github.io/OpenTV/">
   <meta property="og:image" content="https://frankalden.github.io/OpenTV/assets/share.jpg">
-  <meta property="og:image:alt" content="OpenTV 电视版和电脑版官方下载">
+  <meta property="og:image:alt" content="OpenTV 手机、电视和电脑版官方下载">
   <meta name="twitter:card" content="summary_large_image">
-  <link rel="stylesheet" href="site.css?v=tv010">
+  <link rel="stylesheet" href="site.css?v=mobile010">
   <script type="application/ld+json">
   {
     "@context":"https://schema.org",
@@ -52,7 +52,23 @@
     "offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}
   }
   </script>
-  <script src="site.js?v=tv010" defer></script>
+  <script type="application/ld+json">
+  {
+    "@context":"https://schema.org",
+    "@type":"SoftwareApplication",
+    "name":"OpenTV 安卓手机版",
+    "applicationCategory":"MultimediaApplication",
+    "operatingSystem":"Android 6.0+",
+    "softwareVersion":"0.1.0",
+    "inLanguage":"zh-CN",
+    "author":{"@type":"Person","name":"FrankAlden","url":"https://github.com/FrankAlden"},
+    "url":"https://frankalden.github.io/OpenTV/#mobile-guide",
+    "screenshot":"https://frankalden.github.io/OpenTV/assets/mobile-home.png",
+    "downloadUrl":"https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.0.apk",
+    "offers":{"@type":"Offer","price":"0","priceCurrency":"CNY"}
+  }
+  </script>
+  <script src="site.js?v=mobile010" defer></script>
 </head>
 <body id="top">
   <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -65,13 +81,14 @@
     <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5M9 8l4 2.5-4 2.5z"/></symbol>
     <symbol id="library" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="8" rx="1.6"/><rect x="14" y="3" width="7" height="5" rx="1.6"/><rect x="3" y="15" width="7" height="6" rx="1.6"/><rect x="14" y="12" width="7" height="9" rx="1.6"/></symbol>
     <symbol id="tv" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="3"/><path d="M8 22h8M8 2l4 3 4-3m-6 7 5 3-5 3z"/></symbol>
+    <symbol id="phone" viewBox="0 0 24 24"><rect x="5.5" y="1.75" width="13" height="20.5" rx="3"/><path d="M10 5h4m-3 14h2"/></symbol>
     <symbol id="zoom" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5"/></symbol>
     <symbol id="x" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
   </svg>
   <a class="skip" href="#download">跳至下载</a>
   <header class="wrap">
     <a class="brand" href="#top"><img src="assets/opentv.png" width="38" height="38" alt="">OpenTV</a>
-    <nav aria-label="主导航"><a href="#features">功能预览</a><a href="#tv-guide">电视安装</a><a href="#guide">电脑安装</a><a href="#faq">常见问题</a></nav>
+    <nav aria-label="主导航"><a href="#features">功能预览</a><a href="#mobile-guide">手机安装</a><a href="#tv-guide">电视安装</a><a href="#guide">电脑安装</a><a href="#faq">常见问题</a></nav>
     <a class="source" href="https://github.com/FrankAlden/OpenTV"><svg aria-hidden="true"><use href="#github"/></svg>GitHub</a>
   </header>
   <main>
@@ -79,14 +96,15 @@
       <div class="backdrop"></div>
       <div class="wrap stage">
         <div class="pitch">
-          <p class="eyebrow">免费开源 · 安卓电视和 Windows 电脑</p>
+          <p class="eyebrow">免费开源 · 安卓手机、电视和 Windows 电脑</p>
           <h1 id="title">Open<span>TV</span></h1>
           <p class="tagline">看电影，追好剧，也看电视直播。</p>
           <div id="download" class="actions">
             <a class="action primary" href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64-Setup.exe"><svg aria-hidden="true"><use href="#windows"/></svg>下载 Windows 版</a>
+            <a class="action phone-download" href="downloads/OpenTV-Mobile-v0.1.0.apk" download><svg aria-hidden="true"><use href="#phone"/></svg>下载安卓手机版 APK</a>
             <a class="action tv-download" href="https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.0/OpenTV-TV-v0.1.0.apk"><svg aria-hidden="true"><use href="#tv"/></svg>下载电视版 APK</a>
           </div>
-          <p class="meta"><a class="portable" href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64.zip">电脑免安装 ZIP</a><span><a href="#guide">电脑安装</a></span><a href="#tv-guide">电视安装</a></p>
+          <p class="meta"><a href="#mobile-guide">手机安装</a><a href="#tv-guide">电视安装</a><a href="#guide">电脑安装</a><a class="portable" href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64.zip">电脑免安装 ZIP</a></p>
           <button class="copy mobile-copy" type="button" data-copy hidden><svg aria-hidden="true"><use href="#copy"/></svg><span>复制官网链接，发到其他设备</span></button>
         </div>
         <a class="watch" href="assets/demo.mp4" id="watch" aria-label="播放 18 秒电脑版功能演示">
@@ -109,7 +127,29 @@
           <span><svg aria-hidden="true"><use href="#zoom"/></svg></span>
         </a>
       </figure>
-      <p class="hint">以上为电脑版界面。本站截图与演示使用示例片库，实际影片和频道取决于所接入的片源。</p>
+      <p class="hint">以上为电脑版示例片库。各版本的影片和频道取决于所接入的片源。</p>
+    </section>
+    <section id="mobile-guide" class="band" aria-labelledby="mobile-title">
+      <div class="wrap split mobile-layout">
+        <div>
+          <p class="eyebrow">Android 手机 · v0.1.0</p>
+          <h2 id="mobile-title">竖屏选片，横屏追剧</h2>
+          <p class="sub">搜一次片名，多个片源的结果陆续显示。点开剧集自动横屏，双击画面左右两侧快退或快进 10 秒。下次打开，从首页接着看。</p>
+          <p class="sub">支持 Android 6.0 及以上手机。用手机浏览器下载，打开 <code>OpenTV-Mobile-v0.1.0.apk</code>，按系统提示安装。</p>
+          <a class="action primary phone-install" href="downloads/OpenTV-Mobile-v0.1.0.apk" download><svg aria-hidden="true"><use href="#phone"/></svg>下载安卓手机版 APK · 4.07 MB</a>
+          <div class="phone-extra">
+            <img src="assets/mobile-qr.svg" width="112" height="112" loading="lazy" alt="扫码打开 OpenTV 安卓手机安装页">
+            <div><p>用手机扫码打开安装页</p><a class="quiet" href="downloads/OpenTV-Mobile-v0.1.0.apk.sha256">SHA-256 校验值</a></div>
+          </div>
+        </div>
+        <figure>
+          <div class="phones">
+            <a class="screen" href="assets/mobile-home.png" aria-label="放大查看手机版首页"><img src="assets/mobile-home.png" width="720" height="1600" loading="lazy" alt="OpenTV 手机版首页，顶部可搜索片名，下方是最近更新的影片"></a>
+            <a class="screen" href="assets/mobile-live.png" aria-label="放大查看手机版直播频道"><img src="assets/mobile-live.png" width="720" height="1600" loading="lazy" alt="OpenTV 手机版直播页，可按频道分组或频道名查找"></a>
+          </div>
+          <figcaption>长按频道即可收藏，看直播时双击画面两侧换台。</figcaption>
+        </figure>
+      </div>
     </section>
     <section id="tv-guide" class="band" aria-labelledby="tv-title">
       <div class="wrap split living-room">
@@ -163,24 +203,27 @@
           <p>播放器免费开源，无需注册 OpenTV 账号。软件按配置从第三方获取内容，片源的授权、可用范围和访问条件各有不同，请使用有权访问的内容。</p>
         </details>
         <details>
-          <summary>我的电视能装吗？手机和 Mac 呢？</summary>
+          <summary>手机和电视分别下载哪个版本？</summary>
+          <p>Android 6.0 及以上手机请选择<a href="#mobile-guide">安卓手机版</a>，支持触屏操作。电视和盒子请选择<a href="#tv-guide">电视版</a>，支持遥控器操作。两个 APK 文件名分别含有 <code>Mobile</code> 和 <code>TV</code>。</p>
           <p>在电视的「设置 → 关于」查看系统版本。Android TV、Google TV 或安卓盒子需使用 Android 6.0 及以上系统，并允许安装第三方 APK。三星 Tizen、LG webOS 和 Apple tvOS 无法安装。电视不支持时，可使用兼容的安卓电视盒子。</p>
-          <p>电脑版支持 Windows x64。暂未推出手机、Mac 和 32 位 Windows 专用版。</p>
+          <p>电脑版支持 Windows x64。暂未推出 iPhone、Mac 和 32 位 Windows 专用版。</p>
           <button class="copy" type="button" data-copy hidden><svg aria-hidden="true"><use href="#copy"/></svg><span>复制官网链接</span></button>
         </details>
         <details>
           <summary>没搜到想看的电影，或直播卡顿怎么办？</summary>
+          <p>手机版在「我的」右上角打开设置，查看或导入片源。播放时轻点画面，有多条线路时可点「线路」切换。</p>
           <p>电视版在「设置」里可导入兼容的 TVBox JSON 或订阅地址。单独导入 M3U 或 TXT 列表会进入纯直播模式，选「恢复公开配置」可切回默认片源。直播线路失效时会尝试备用线路，也可以按左右键手动切换。</p>
           <p>电脑版在「影视源」检查站点是否可用。也可以在「设置」中找到「配置源」，选择本地 JSON 文件或填入订阅地址，添加并同步。</p>
         </details>
         <details>
           <summary>怎样保留收藏、配置和观看进度？</summary>
-          <p>电视版的记录保存在本机，和电脑各自独立。升级请直接安装官方新版，卸载或清除应用数据会删除这些记录。</p>
+          <p>手机、电视和电脑的记录分别保存在各自设备上。安卓设备升级时请直接安装对应的官方新版，卸载或清除应用数据会删除本机记录。</p>
           <p>电脑版先退出 OpenTV，备份程序目录里的 <code>data</code> 文件夹。换到新版或另一台电脑时，把备份复制到新的 <code>OpenTV.exe</code> 旁边再启动。如果目标目录已有数据，请先另行备份。</p>
         </details>
         <details>
           <summary>下载没有开始，怎么核对安装文件？</summary>
-          <p>下载由 GitHub Releases 提供。直链打不开时，请在<a href="https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.0">电视版发布页</a>的 Assets 下选择 <code>.apk</code>，或前往<a href="https://github.com/FrankAlden/OpenTV/releases/tag/v0.1.1">电脑版发布页</a>选择 <code>-Setup.exe</code> 或 <code>.zip</code>。标有 Source code 的压缩包是源代码。</p>
+          <p>手机版 APK 已签名，可核对<a href="downloads/OpenTV-Mobile-v0.1.0.apk.sha256">手机版校验值</a>。如果在应用内无法下载，请用手机浏览器打开官网后重试。</p>
+          <p>电视版和电脑版由 GitHub Releases 提供。如果直链打不开，请在<a href="https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.0">电视版发布页</a>的 Assets 下选择 <code>.apk</code>，或前往<a href="https://github.com/FrankAlden/OpenTV/releases/tag/v0.1.1">电脑版发布页</a>选择 <code>-Setup.exe</code> 或 <code>.zip</code>。标有 Source code 的压缩包是源代码。</p>
           <p>电视版 APK 已签名，可核对<a href="https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.0/OpenTV-TV-v0.1.0.apk.sha256">电视版校验值</a>。</p>
           <p>电脑版安装程序尚未进行 Windows 代码签名。可在 PowerShell 用 <code>Get-FileHash</code> 计算文件的 SHA-256，并与对应的<a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64-Setup.exe.sha256">安装包校验值</a>或<a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64.zip.sha256">便携包校验值</a>比对。若不一致，请勿运行。</p>
         </details>

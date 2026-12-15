@@ -35,6 +35,17 @@ if (typeof dialog.showModal === "function") {
     dialog.showModal();
   };
   const tvExpand = document.querySelector("#tv-expand");
+  for (const phone of document.querySelectorAll(".phones a")) {
+    phone.addEventListener("click", event => {
+      if (!regularClick(event)) return;
+      event.preventDefault();
+      const image = new Image();
+      image.className = "portrait";
+      image.src = phone.href;
+      image.alt = phone.querySelector("img").alt;
+      show("OpenTV · " + phone.getAttribute("aria-label").replace("放大查看", ""), image);
+    });
+  }
   tvExpand.addEventListener("click", event => {
     if (!regularClick(event)) return;
     event.preventDefault();
