@@ -1,5 +1,7 @@
 # OpenTV 电视版
 
+使用安卓手机触屏操作，请前往[手机版](mobile/)。本页介绍电视和电视盒子的遥控器版本。
+
 用电视遥控器找电影、选集追剧、看直播。适用于运行 Android 6.0 或更新系统、允许安装 APK 的 Android TV、Google TV 和安卓电视盒子。
 
 [直接下载 v0.1.0 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.0/OpenTV-TV-v0.1.0.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.0/OpenTV-TV-v0.1.0.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.0) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)

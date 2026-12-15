@@ -37,16 +37,19 @@ abstract class Tv extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         android.util.DisplayMetrics dm=getResources().getDisplayMetrics();
-        scale=Math.min(dm.widthPixels/960f,dm.heightPixels/540f);
+        scale=touch()?dm.density:Math.min(dm.widthPixels/960f,dm.heightPixels/540f);
         library=new Library(this);
         immersive();
     }
+    boolean touch(){return false;}
+    Class<?> playerScreen(){return WatchActivity.class;}
     @Override public void onWindowFocusChanged(boolean focused){
         super.onWindowFocusChanged(focused);
         if(focused)immersive();
     }
     @SuppressWarnings("deprecation")
     private void immersive(){
+        if(touch() && !(this instanceof WatchActivity))return;
         getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_FULLSCREEN |
                 View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY |
                 View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION |

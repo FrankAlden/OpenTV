@@ -1,0 +1,8 @@
+<resources>
+    <style name="Phone" parent="OpenTV">
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:statusBarColor">#08121C</item>
+        <item name="android:navigationBarColor">#0E1C2A</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

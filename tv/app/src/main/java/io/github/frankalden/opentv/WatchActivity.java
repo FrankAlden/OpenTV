@@ -1,7 +1,6 @@
 package io.github.frankalden.opentv;
 
 import android.annotation.SuppressLint;
-import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
@@ -28,16 +27,16 @@ import java.util.List;
 import java.util.HashSet;
 
 @SuppressLint("UnsafeOptInUsageError")
-public final class WatchActivity extends Tv {
+public class WatchActivity extends Tv {
     // Keep large channel lists out of Android's binder and activity state bundles.
     static List<Catalog.Item> playlist;
-    static void live(Context c,List<Catalog.Item> channels,int index){
+    static void live(Tv c,List<Catalog.Item> channels,int index){
         playlist=channels;
-        c.startActivity(new Intent(c,WatchActivity.class).putExtra("index",index).putExtra("live",true));
+        c.startActivity(new Intent(c,c.playerScreen()).putExtra("index",index).putExtra("live",true));
     }
-    static void vod(Context c,Catalog.Item item,int line,int ep,long start) {
+    static void vod(Tv c,Catalog.Item item,int line,int ep,long start) {
         playlist=Collections.singletonList(item);
-        c.startActivity(new Intent(c,WatchActivity.class).putExtra("line",line)
+        c.startActivity(new Intent(c,c.playerScreen()).putExtra("line",line)
                 .putExtra("ep",ep).putExtra("start",start));
     }
     List<Catalog.Item> items;
@@ -99,6 +98,10 @@ public final class WatchActivity extends Tv {
         state.setMaxLines(3);state.setGravity(Gravity.CENTER);state.setShadowLayer(5,1,2,Color.BLACK);
         add(center,state,MATCH,70);
         put(root,center,MATCH,WRAP,Gravity.CENTER);
+        controls(root);
+        setContentView(root);
+    }
+    void controls(FrameLayout root){
         lower=col();
         inset(lower,34,21);
         lower.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
@@ -119,7 +122,6 @@ public final class WatchActivity extends Tv {
         buttons.setVisibility(View.GONE);
         put(root,lower,MATCH,WRAP,Gravity.BOTTOM);
         root.setOnClickListener(v->menu(!showActions));
-        setContentView(root);
     }
     Catalog.Item item(){return items.get(index);}
     Catalog.Line route(){return item().lines.get(line);}
@@ -134,12 +136,13 @@ public final class WatchActivity extends Tv {
         showActions=false;buttons.setVisibility(View.GONE);
         String uri=route().episodes.get(ep).url;
         title.setText(item().name+"   ·   "+(isLive?route().name:route().episodes.get(ep).name));
-        help.setText(isLive?"上下换台     左右切换线路     确认打开菜单     返回退出":"左右快进快退 10 秒     确认暂停或播放     上下选集和线路     返回退出");
+        if(help!=null) help.setText(isLive?"上下换台     左右切换线路     确认打开菜单     返回退出":"左右快进快退 10 秒     确认暂停或播放     上下选集和线路     返回退出");
+        prepareControls();
         if(isLive) library.prefs.edit().putString("lastChannel",item().key()).apply();
         state.setText("正在连接 "+route().name+"…");
         wait.setVisibility(View.VISIBLE);
         lower.setVisibility(View.VISIBLE);
-        DefaultHttpDataSource.Factory data=new DefaultHttpDataSource.Factory().setUserAgent("OpenTV/0.1.0 (Android TV)")
+        DefaultHttpDataSource.Factory data=new DefaultHttpDataSource.Factory().setUserAgent(Net.AGENT)
                 .setConnectTimeoutMs(5500).setReadTimeoutMs(10000);
         DefaultLoadControl buffers=new DefaultLoadControl.Builder()
             .setBufferDurationsMs(isLive?9000:15000,isLive?30000:45000,isLive?900:1200,2300)
@@ -193,6 +196,7 @@ public final class WatchActivity extends Tv {
         current.setPlayWhenReady(!paused);
         ui.post(tick);
     }
+    void prepareControls(){}
     void failure(String why){
         if(failed)return;
         failed=true;ui.removeCallbacks(timeout);

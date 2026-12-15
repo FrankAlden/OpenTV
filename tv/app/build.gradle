@@ -4,8 +4,10 @@ plugins {
 android {
     namespace 'io.github.frankalden.opentv'
     compileSdk 35
+    buildFeatures { buildConfig true }
     defaultConfig {
         applicationId 'io.github.frankalden.opentv.tv'
+        buildConfigField 'String', 'DEVICE_TYPE', '"Android TV"'
         minSdk 23
         targetSdk 35
         versionCode 1

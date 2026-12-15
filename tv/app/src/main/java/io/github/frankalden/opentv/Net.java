@@ -19,6 +19,7 @@ import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 final class Net {
+    static final String AGENT="OpenTV/"+BuildConfig.VERSION_NAME+" ("+BuildConfig.DEVICE_TYPE+")";
     static final ExecutorService IO=Executors.newFixedThreadPool(6);
     static final Handler ui=new Handler(Looper.getMainLooper());
     static final int LIMIT=4*1024*1024;
@@ -47,7 +48,7 @@ final class Net {
         try {
             c.setConnectTimeout(5500);
             c.setReadTimeout(8500);
-            c.setRequestProperty("User-Agent","OpenTV/0.1.0 (Android TV)");
+            c.setRequestProperty("User-Agent",AGENT);
             c.setInstanceFollowRedirects(true);
             int status=c.getResponseCode();
             if(status<200||status>=300)throw new IOException("HTTP "+status);

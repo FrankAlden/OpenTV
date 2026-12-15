@@ -19,7 +19,7 @@ import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 
-public final class MainActivity extends Tv {
+public class MainActivity extends Tv {
     static final int HOME=0, BROWSE=1, SEARCH=2, LIVE=3, SAVED=4, SETTINGS=5;
     final String[] tabs={"首页","分类","搜索","电视直播","我的","设置"};
     final TextView[] menu=new TextView[tabs.length];
@@ -37,6 +37,11 @@ public final class MainActivity extends Tv {
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
+        layout();
+        readConfig();
+        open(HOME);
+    }
+    void layout(){
         LinearLayout root=col();
         root.setBackgroundColor(BG);
         root.setPadding(dp(32),dp(17),dp(32),dp(16));
@@ -62,8 +67,6 @@ public final class MainActivity extends Tv {
         body=col();
         add(root,body,MATCH,0,1);
         setContentView(root);
-        readConfig();
-        open(HOME);
     }
     void readConfig(){
         try{config=library.config();}
@@ -119,9 +122,10 @@ public final class MainActivity extends Tv {
             notifyUser("当前直播列表中找不到此频道");
             return;
         }
-        startActivity(new Intent(this,DetailActivity.class).putExtra("item",item.meta().toString())
+        startActivity(new Intent(this,detailScreen()).putExtra("item",item.meta().toString())
                 .putExtra("resume",tab==HOME && index<0));
     }
+    Class<?> detailScreen(){return DetailActivity.class;}
     void home() {
         if(front!=null){showHome();return;}
         deck();
@@ -269,13 +273,14 @@ public final class MainActivity extends Tv {
         TextView pending=status(content,"正在搜索 "+config.sites.size()+" 个影视源…");
         final int[] left={config.sites.size()};
         for(Catalog.Source s:config.sites) {
-            Runnable ended=()->{
-                if(--left[0]==0)showResults();
-                else pending.setText("已找到 "+results.size()+" 条结果，还有 "+left[0]+" 个影视源…");
-            };
             load(()->Catalog.parse(Net.get(Catalog.url(s.url,"ac","detail","wd",query,"pg","1")),s),
-                batch->{results.addAll(batch.items);ended.run();},ended);
+                batch->{results.addAll(batch.items);searchProgress(pending,--left[0],batch.items.size());},
+                ()->searchProgress(pending,--left[0],0));
         }
+    }
+    void searchProgress(TextView pending,int remaining,int added){
+        if(remaining==0)showResults();
+        else pending.setText("已找到 "+results.size()+" 条结果，还有 "+remaining+" 个影视源…");
     }
     void showResults(){
         content.removeAllViews();
@@ -291,6 +296,9 @@ public final class MainActivity extends Tv {
         heading(options,"电视直播");
         action(options,"重新拉取",()->{channels=null;filter=0;open(LIVE);});
         action(options,"配置源",()->open(SETTINGS));
+        loadChannels(options);
+    }
+    void loadChannels(LinearLayout options){
         deck();
         if(channels!=null){showChannels(options);return;}
         if(config.lives.isEmpty() && config.list.isEmpty()){
@@ -444,13 +452,16 @@ public final class MainActivity extends Tv {
     @Override protected void onResume(){
         super.onResume();
         if(!returning)return;
+        refreshAfterReturn();
+        returning=false;
+    }
+    void refreshAfterReturn(){
         if(tab==SAVED)open(SAVED);
         else if(tab==HOME&&front!=null){
             showHome();
             if(previousItem>=0)focusGrid(homeGrid,previousItem);
             else leadAction.requestFocus();
         }else if(tab==LIVE&&channels!=null)open(LIVE);
-        returning=false;
     }
     @Override public void onBackPressed(){
         if(!menu[tab].hasFocus()){menu[tab].requestFocus();return;}

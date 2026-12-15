@@ -7,7 +7,7 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.List;
 
-public final class DetailActivity extends Tv {
+public class DetailActivity extends Tv {
     LinearLayout root;
     Catalog.Item item;
     int line,ep;
@@ -18,12 +18,13 @@ public final class DetailActivity extends Tv {
     @Override protected void onCreate(Bundle saved){
         super.onCreate(saved);
         root=col();root.setBackgroundColor(BG);
-        inset(root,36,24);setContentView(root);
+        layout();
         try{
             item=Catalog.Item.restore(new JSONObject(getIntent().getStringExtra("item")));
             fetch();
         }catch(Exception e){finish();}
     }
+    void layout(){inset(root,36,24);setContentView(root);}
     void fetch(){
         root.removeAllViews();
         status(root,"正在加载「"+item.name+"」…");
