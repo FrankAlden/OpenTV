@@ -5,20 +5,24 @@
 <h1 align="center">OpenTV</h1>
 
 <p align="center">
-  <strong>免费开源的影视播放器 · Android TV 和 Windows</strong><br>
-  在电视和电脑上看电影、追电视剧、看直播。搜一次片名，多个片源一起找，看到一半下次接着看。
+  <strong>免费开源的影视播放器 · 安卓手机、Android TV 和 Windows</strong><br>
+  在手机、电视和电脑上看电影、追电视剧、看直播。搜一次片名，同时查找多个片源，回到同一台设备就能接着看。
 </p>
 
 <p align="center">
-  <a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64-Setup.exe"><img src="assets/download-setup.svg" width="238" alt="下载 Windows x64 安装包，116.4 MB"></a>
+  <a href="https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.0/OpenTV-Mobile-v0.1.0.apk"><img src="assets/download-mobile.svg" width="238" alt="下载 OpenTV 安卓手机版 APK，4.07 MB"></a>
   &nbsp;
   <a href="https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.0/OpenTV-TV-v0.1.0.apk"><img src="assets/download-tv.svg" width="238" alt="下载 OpenTV 安卓电视版 APK，4.24 MB"></a>
+</p>
+<p align="center">
+  <a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64-Setup.exe"><img src="assets/download-setup.svg" width="238" alt="下载 Windows x64 安装包，116.4 MB"></a>
   &nbsp;
   <a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64.zip"><img src="assets/download-zip.svg" width="238" alt="下载 Windows x64 免安装版 ZIP，175.6 MB"></a>
 </p>
 
 <p align="center">
   <a href="https://frankalden.github.io/OpenTV/">官方网站</a> ·
+  <a href="https://frankalden.github.io/OpenTV/#mobile-guide">手机扫码安装</a> ·
   <a href="https://frankalden.github.io/OpenTV/#tv-guide">电视安装指南</a> ·
   <a href="https://frankalden.github.io/OpenTV/assets/demo.mp4">电脑版演示</a> ·
   <a href="https://github.com/FrankAlden/OpenTV/releases">全部版本</a> ·
@@ -27,28 +31,45 @@
 
 ## 下载与安装
 
-选用对应设备的安装包。电视版 **v0.1.0** 支持 Android 6.0 及以上，电脑版 **v0.1.1** 支持 Windows x64。
+安卓手机选 **Mobile**，安卓电视和盒子选 **TV**。两个版本均为 **v0.1.0**，支持 Android 6.0 及以上。电脑版 **v0.1.1** 支持 Windows x64。
 
 | 版本 | 怎样使用 | SHA-256 |
 | --- | --- | --- |
+| [安卓手机版 APK](https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.0/OpenTV-Mobile-v0.1.0.apk) | 用手机浏览器下载，打开 `OpenTV-Mobile-v0.1.0.apk`，按系统提示安装。也可从[官网直接下载](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.0.apk)。 | [手机版校验值](https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.0/OpenTV-Mobile-v0.1.0.apk.sha256) |
 | [安卓电视版 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.0/OpenTV-TV-v0.1.0.apk) | 电视浏览器直接下载，或把 APK 复制到 U 盘，在电视或盒子的文件管理器中打开安装。 | [APK 校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.0/OpenTV-TV-v0.1.0.apk.sha256) |
 | [中文安装版 EXE](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64-Setup.exe) | 双击安装包，选择安装位置，完成后从开始菜单打开 OpenTV。 | [安装包校验值](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64-Setup.exe.sha256) |
 | [免安装版 ZIP](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64.zip) | 完整解压到可写的文件夹，双击 `OpenTV.exe`。 | [压缩包校验值](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.1/OpenTV-v0.1.1-Windows-x64.zip.sha256) |
 
-如果直链打不开，请到 [电视版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.0) 或 [电脑版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/v0.1.1) 的 **Assets** 中选安装包。GitHub 的 **Code / Download ZIP** 下载的是项目源代码。
+如果直链打不开，请在[手机版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/mobile-v0.1.0)、[电视版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.0) 或[电脑版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/v0.1.1) 的 **Assets** 中选安装包。GitHub 的 **Code / Download ZIP** 下载的是项目源代码。
 
 <details>
 <summary>如何核对下载文件？</summary>
 
-电视版 APK 已签名。电脑版安装包尚未进行 Windows 代码签名。打开下载目录，在 PowerShell 运行对应命令，把输出的 SHA-256 与上表中的校验值比对。若不一致，请勿运行。
+手机版和电视版 APK 均已签名。电脑版安装包尚未进行 Windows 代码签名。打开下载目录，在 PowerShell 运行对应命令，把输出的 SHA-256 与上表中的校验值比对。若不一致，请勿运行。
 
 ```powershell
+Get-FileHash .\OpenTV-Mobile-v0.1.0.apk -Algorithm SHA256
 Get-FileHash .\OpenTV-TV-v0.1.0.apk -Algorithm SHA256
 Get-FileHash .\OpenTV-v0.1.1-Windows-x64-Setup.exe -Algorithm SHA256
 Get-FileHash .\OpenTV-v0.1.1-Windows-x64.zip -Algorithm SHA256
 ```
 
 </details>
+
+## Android 手机版
+
+<p align="center">
+  <a href="docs/assets/mobile-home.png"><img src="docs/assets/mobile-home.png" width="242" alt="手机版首页，竖屏选片和搜索"></a>
+  &nbsp;&nbsp;
+  <a href="docs/assets/mobile-live.png"><img src="docs/assets/mobile-live.png" width="242" alt="手机版直播，按分组或频道名查找"></a>
+</p>
+
+- **找片**　竖屏浏览片库，输入片名即可搜索多个影视源。结果陆续显示，搜到就能点开。
+- **追剧**　选集后自动横屏播放。拖动进度条定位，双击画面左右两侧快退或快进 10 秒。下次从首页继续观看。
+- **看直播**　按频道名搜索，长按收藏，双击画面两侧换台。线路失效时自动尝试备用线路。
+- **管理片源**　在「我的」右上角进入设置，支持导入 TVBox JSON、M3U 或 TXT。搜索词可单独删除，清空搜索历史会保留收藏和观看进度。
+
+[手机版源码与构建说明](tv/mobile/) · [手机安装指南](https://frankalden.github.io/OpenTV/#mobile-guide) · [备用下载页](https://opentv.wholebadger.chatgpt.site/#mobile-guide)
 
 ## Android TV 电视版
 
@@ -108,4 +129,4 @@ node scripts/build-opentv.mjs "C:\path\to\TVBox Desktop"
 
 ## 致谢与许可
 
-OpenTV 电脑版基于 [hgtuj5688/tvbox-desktop](https://github.com/hgtuj5688/tvbox-desktop) v0.1.0。电视版使用 [AndroidX Media3](https://github.com/androidx/media) 播放。感谢各项目的作者和贡献者。OpenTV 源码采用 [MIT 许可证](LICENSE)，各依赖遵循其原许可证。
+OpenTV 电脑版基于 [hgtuj5688/tvbox-desktop](https://github.com/hgtuj5688/tvbox-desktop) v0.1.0。手机版和电视版使用 [AndroidX Media3](https://github.com/androidx/media) 播放。感谢各项目的作者和贡献者。OpenTV 源码采用 [MIT 许可证](LICENSE)，各依赖遵循其原许可证。
