@@ -1,6 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
+import {applyUpdateOverlay} from "./windows-update-overlay.mjs";
+import {applyYearFilter, baseVersion} from "./windows-year-filter.mjs";
 import crypto from "node:crypto";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -141,13 +143,19 @@ try {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, originalArchive.data(file));
   }
-  const patchFile = path.join(root, "patches", `opentv-v${version}.patch`);
+  const patchFile = path.join(root, "patches", `opentv-v${baseVersion}.patch`);
   const result = spawnSync("git", ["-c", "core.autocrlf=false", "apply", "--whitespace=nowarn", patchFile], { cwd: scratch, encoding: "utf8" });
   expect(result.status === 0, result.error?.message || result.stderr || "无法应用 OpenTV 补丁。");
   const changes = new Map(changedFiles.map(file => [file, fs.readFileSync(path.join(scratch, file), "utf8")]));
-  expect(JSON.parse(changes.get("package.json")).version === version, "应用版本与构建版本不匹配。");
-  const openTv = buildArchive(original, changes);
-  expect(sha256(openTv) === "3774b01c1c459e00ee43333533b0d157632f74f382213089b101a01472ca484c", "构建的 app.asar 与已验证版本不匹配。");
+  expect(JSON.parse(changes.get("package.json")).version === baseVersion, "应用版本与构建版本不匹配。");
+  const verifiedBase = buildArchive(original, changes);
+  expect(sha256(verifiedBase) === "3774b01c1c459e00ee43333533b0d157632f74f382213089b101a01472ca484c", "构建的 app.asar 与已验证版本不匹配。");
+  applyYearFilter(changes, originalArchive, "0.1.2");
+  const yearRelease = buildArchive(original, changes);
+  expect(sha256(yearRelease) === "077b6bb164f1874b4336adc78cf4a379cf1e1dc087f13e62af47d4a0b8c1fd27", "Unexpected year-filter release hash.");
+  applyUpdateOverlay(changes,version);
+  const openTv = buildArchive(original,changes);
+  expect(sha256(openTv) === "5112d76da21eaca5aa1c35b9daffee1ce667a4a4d821c22bb36c7dd90688a9c8","Unexpected update-candidate archive hash.");
   const executable = NtExecutable.from(fs.readFileSync(path.join(upstream, "TVBox Desktop.exe")));
   const resources = NtExecutableResource.from(executable);
   const iconGroups = Resource.IconGroupEntry.fromEntries(resources.entries);

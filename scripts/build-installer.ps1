@@ -1,5 +1,5 @@
 #requires -Version 7.0
-# Package the exact, already published ZIP rather than the user's running app.
+# Package the exact, verified portable ZIP rather than the user's running app.
 param([string]$MakeNSIS = 'makensis.exe')
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -7,9 +7,9 @@ $version = (Get-Content -LiteralPath "$root\package.json" -Raw | ConvertFrom-Jso
 $base = "OpenTV-v$version-Windows-x64"
 $archive = Join-Path $root "dist\$base.zip"
 $installer = Join-Path $root "dist\$base-Setup.exe"
-$expected = '687b06c3338746056a94fe203cad6ce9846286a2e7e652dac7e4d6eca25e1140'
+$expected = '2dd57498c89ce20f3fce38d12caf3ebcc21eb89cd65e1c3229ea473d8aae945d'
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
-    throw "Unexpected $base.zip. Download the published v0.1.1 portable ZIP."
+    throw "Unexpected $base.zip. Use the verified portable ZIP for v$version."
 }
 $compiler = (Get-Command $MakeNSIS -CommandType Application -ErrorAction Stop).Source
 $stage = Join-Path "$root\dist" ('installer-' + [guid]::NewGuid().ToString('N'))

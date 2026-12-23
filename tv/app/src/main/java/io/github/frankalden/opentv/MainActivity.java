@@ -27,6 +27,9 @@ public class MainActivity extends Tv {
     Catalog.Config config;
     int tab,site,page=1,type,filter,shelf;
     String term="";
+    final BrowseYears tvYears=new BrowseYears();
+    String tvYear="";
+    boolean returnToYear;
     List<Catalog.Source> genres=new ArrayList<>();
     List<Catalog.Item> front, channels;
     List<Catalog.Item> results=new ArrayList<>();
@@ -40,6 +43,7 @@ public class MainActivity extends Tv {
         layout();
         readConfig();
         open(HOME);
+        if(saved==null)ReleaseUpdate.check(this,false);
     }
     void layout(){
         LinearLayout root=col();
@@ -73,6 +77,7 @@ public class MainActivity extends Tv {
         catch(Exception invalid){config=new Catalog.Config();notifyUser("配置不可用，可在设置中恢复公开配置");}
         site=library.prefs.getInt("site",0);
         if(site>=config.sites.size())site=0;
+        tvYear="";tvYears.clear();returnToYear=false;
         front=null;channels=null;filter=0;genres.clear();page=1;type=0;results.clear();
     }
     void open(int dest){
@@ -184,7 +189,7 @@ public class MainActivity extends Tv {
     }
     void sitePicker(int dest){
         choose("影视源",config.sites,site,i->{
-            site=i;page=1;type=0;genres.clear();front=null;
+            site=i;page=1;type=0;genres.clear();front=null;tvYear="";tvYears.clear();returnToYear=false;
             library.prefs.edit().putInt("site",site).apply();
             open(dest);
         });
@@ -193,30 +198,48 @@ public class MainActivity extends Tv {
         if(config.sites.isEmpty()){deck();empty(content,"当前配置只有直播，请添加影视源。",null);return;}
         Catalog.Source source=config.sites.get(site);
         LinearLayout options=bar();
-        action(options,source.name,()->sitePicker(BROWSE));
+        action(options,source.name,()->sitePicker(BROWSE)).setMaxWidth(dp(165));
         TextView genre=action(options,type>0?genres.get(type).name:"全部分类",()->{
             if(genres.isEmpty()){notifyUser("分类载入中，稍后再试");return;}
-            choose("选择分类",genres,type,i->{type=i;page=1;open(BROWSE);});
+            choose("选择分类",genres,type,i->{if(type!=i)tvYears.clear();type=i;page=1;open(BROWSE);});
         });
+        genre.setMaxWidth(dp(145));
+        TextView yearButton=action(options,tvYear.isEmpty()?"全部年份":tvYear+" 年",()->{
+            List<String> years=tvYears.choices(tvYear);
+            choose("选择上映年份",years,tvYear.isEmpty()?0:years.indexOf(tvYear),i->{
+                String value=i==0?"":years.get(i);
+                if(value.equals(tvYear))return;
+                tvYear=value; page=1; returnToYear=true; open(BROWSE);
+            });
+        });
+        if(returnToYear){yearButton.requestFocus();returnToYear=false;}
         add(options,new Space(this),0,1,1);
         action(options,"上一页",()->{if(page>1){page--;open(BROWSE);}else notifyUser("已是第一页");});
         TextView p=text(" 第 "+page+" 页 ",15,SOFT,false);
         add(options,p,WRAP,42);
         TextView next=action(options,"下一页",()->{page++;open(BROWSE);});
+        next.setEnabled(false);
         if(genres.isEmpty())load(()->Catalog.categories(Net.get(Catalog.url(source.url,"ac","list"))),values->{
             genres.add(new Catalog.Source("全部分类",""));genres.addAll(values);
             if(values.isEmpty())genre.setText("无分类");
         },()->genre.setText("无分类"));
         String category=type==0?"":genres.get(type).url;
-        String url=Catalog.url(source.url,"ac","detail","pg",String.valueOf(page),"t",category);
+        String url=Catalog.url(source.url,"ac","detail","pg",String.valueOf(page),"t",category,"year",tvYear);
         deck();
         status(content,"正在获取第 "+page+" 页…");
         load(()->Catalog.parse(Net.get(url),source),batch->{
             content.removeAllViews();
             p.setText("  "+page+" / "+batch.pages+"  ");
-            if(page>=batch.pages)next.setOnClickListener(v->notifyUser("已经是最后一页"));
+            next.setEnabled(page<batch.pages);
+            tvYears.observe(batch.items);
+            List<Catalog.Item> visible=BrowseYears.filter(batch.items,tvYear);
+            if(!tvYear.isEmpty())p.setText(" 源页 "+page+" / "+batch.pages+" ");
+            if(visible.isEmpty()&&!tvYear.isEmpty()){
+                status(content,page<batch.pages?"本页没有该年份影片，可翻到下一页或更换年份。":"本页没有该年份影片，请更换年份或分类。");
+                return;
+            }
             if(batch.items.isEmpty()){status(content,"这个分类暂无内容，请切换分类或影视源。");return;}
-            GridView g=posters(batch.items,false,i->detail(batch.items.get(i),i));
+            GridView g=posters(visible,false,i->detail(visible.get(i),i));
             add(content,g,MATCH,0,1);
             if(menu[BROWSE].hasFocus())focusGrid(g,0);
         },()->empty(content,"当前片源没有响应，可在上方切换影视源。",()->open(BROWSE)));
@@ -397,7 +420,8 @@ public class MainActivity extends Tv {
     void settings() {
         LinearLayout h=bar();
         heading(h,"配置源");
-        add(h,text("OpenTV 电视版   v0.1.0",15,MINT,true),WRAP,36);
+        add(h,text("OpenTV 电视版   v"+BuildConfig.VERSION_NAME,15,MINT,true),WRAP,36);
+        action(h,"检查更新",()->ReleaseUpdate.check(this,true));
         boolean user=library.prefs.getBoolean("custom",false);
         String info=(user?"自定义配置":"公开配置")+"     "+config.sites.size()+" 个影视源    ·    "+
                 (config.list.isEmpty()?config.lives.size():1)+" 个直播列表";

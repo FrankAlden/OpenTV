@@ -26,6 +26,8 @@ public final class PhoneHome extends MainActivity {
     TextView searchTitle;
     String stationQuery="";
     int channelPosition;
+    private BrowseYears phoneYears=new BrowseYears();
+    private String phoneYear="", yearSite="";
     @Override boolean touch(){return true;}
     @Override Class<?> playerScreen(){return PhonePlayer.class;}
     @Override Class<?> detailScreen(){return PhoneDetail.class;}
@@ -90,6 +92,7 @@ public final class PhoneHome extends MainActivity {
     @Override void readConfig(){
         super.readConfig();
         channelPosition=0;stationQuery="";term="";
+        yearSite="";phoneYear="";phoneYears=new BrowseYears();
     }
     @Override void empty(LinearLayout target,String message,Runnable retry){
         target.removeAllViews();target.setGravity(Gravity.CENTER);
@@ -173,6 +176,9 @@ public final class PhoneHome extends MainActivity {
         shortcut(p.toolbar(body,"分类",null));
         if(config.sites.isEmpty()){deck();empty(content,"当前配置仅含直播",null);return;}
         Catalog.Source origin=config.sites.get(site);
+        if(!origin.url.equals(yearSite)){
+            yearSite=origin.url;phoneYear="";phoneYears=new BrowseYears();
+        }
         LinearLayout filters=p.strip(body);
         add(filters,p.button(origin.name+"  ▾",false,()->sitePicker(BROWSE)),0,48,1);
         gap(filters,8);
@@ -181,11 +187,23 @@ public final class PhoneHome extends MainActivity {
             choose("选择分类",genres,type,i->{type=i;page=1;open(BROWSE);});
         });
         add(filters,genre,0,48,1);
+        gap(filters,8);
+        TextView year=p.button((phoneYear.isEmpty()?"全部年份":phoneYear)+"  ▾",!phoneYear.isEmpty(),()->{
+            List<String> options=phoneYears.choices(phoneYear);
+            choose("选择年份",options,phoneYear.isEmpty()?0:options.indexOf(phoneYear),i->{
+                String selected=i==0?"":options.get(i);
+                if(!selected.equals(phoneYear)){phoneYear=selected;page=1;open(BROWSE);}
+            });
+        });
+        year.setSingleLine(true);
+        year.setContentDescription("年份："+(phoneYear.isEmpty()?"全部年份":phoneYear));
+        add(filters,year,0,48,1);
         if(genres.isEmpty())load(()->Catalog.categories(Net.get(Catalog.url(origin.url,"ac","list"))),list->{
             genres.add(new Catalog.Source("全部分类",""));genres.addAll(list);
             if(list.isEmpty())genre.setText("仅全部分类");
         },()->{genre.setText("重试加载分类");genre.setOnClickListener(v->open(BROWSE));});
-        String request=Catalog.url(origin.url,"ac","detail","pg",String.valueOf(page),"t",type==0?"":genres.get(type).url);
+        final String selectedYear=phoneYear;
+        String request=Catalog.url(origin.url,"ac","detail","pg",String.valueOf(page),"t",type==0?"":genres.get(type).url,"year",selectedYear);
         deck();status(content,"正在加载…");
         LinearLayout pages=p.strip(body);
         TextView prev=p.button("上一页",false,()->{if(page>1){page--;open(BROWSE);}});
@@ -197,10 +215,17 @@ public final class PhoneHome extends MainActivity {
         next.setEnabled(false);next.setAlpha(.45f);add(pages,next,0,48,1);
         load(()->Catalog.parse(Net.get(request),origin),batch->{
             if(page<batch.pages){next.setEnabled(true);next.setAlpha(1);}
-            count.setText(page+" / "+batch.pages);
-            if(batch.items.isEmpty()){content.removeAllViews();status(content,"暂无影片，请切换分类或片源");return;}
+            count.setText((selectedYear.isEmpty()?"":"源页 ")+page+" / "+batch.pages);
+            phoneYears.observe(batch.items);
+            List<Catalog.Item> visible=BrowseYears.filter(batch.items,selectedYear);
+            if(visible.isEmpty()){
+                content.removeAllViews();
+                status(content,selectedYear.isEmpty()?"暂无影片，请切换分类或片源"
+                        :"本页没有标注为 "+selectedYear+" 年的影片"+(page<batch.pages?"，可查看下一页":"，可更换年份"));
+                return;
+            }
             LinearLayout h=col();gap(h,10);
-            showFeed(content,batch.items,h,i->detail(batch.items.get(i),i),null);
+            showFeed(content,visible,h,i->detail(visible.get(i),i),null);
         },()->empty(content,"加载失败，请重试或切换片源",()->open(BROWSE)));
     }
     @Override EditText input(String hint,String value,boolean url){
@@ -388,7 +413,8 @@ public final class PhoneHome extends MainActivity {
         })),MATCH,48);
         gap(form,24);
         add(form,p.label("关于 OpenTV",18),MATCH,34);
-        TextView note=text("安卓手机版  ·  v0.1.0\n\n播放时轻点画面显示控件，双击左右两侧快退或快进 10 秒。直播时双击两侧可切换频道。\n\n单独导入直播列表将进入纯直播模式。记录和收藏仅保存在本机。搜索和播放会访问第三方站点，可能消耗移动流量。请使用可信片源和有权访问的内容。",14,SOFT,false);
+        add(form,p.button("检查更新",false,()->ReleaseUpdate.check(this,true)),MATCH,48);gap(form,8);
+        TextView note=text("安卓手机版  ·  v"+BuildConfig.VERSION_NAME+"\n\n播放时轻点画面显示控件，双击左右两侧快退或快进 10 秒。直播时双击两侧可切换频道。\n\n单独导入直播列表将进入纯直播模式。记录和收藏仅保存在本机。搜索和播放会访问第三方站点，可能消耗移动流量。请使用可信片源和有权访问的内容。",14,SOFT,false);
         note.setMaxLines(24);note.setLineSpacing(dp(4),1);add(form,note,MATCH,WRAP);gap(form,18);
     }
 }

@@ -10,9 +10,9 @@ android {
         buildConfigField 'String', 'DEVICE_TYPE', '"Android TV"'
         minSdk 23
         targetSdk 35
-        versionCode 1
-        versionName '0.1.0'
-        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        versionCode 3
+        versionName '0.1.2'
+        testInstrumentationRunner 'io.github.frankalden.opentv.UpdateOfflineRunner'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
@@ -28,6 +28,8 @@ android {
     }
 }
 dependencies {
+    implementation 'androidx.core:core:1.8.0'
+    implementation 'androidx.collection:collection:1.2.0'
     def media = '1.8.0'
     implementation "androidx.media3:media3-exoplayer:$media"
     implementation "androidx.media3:media3-exoplayer-hls:$media"

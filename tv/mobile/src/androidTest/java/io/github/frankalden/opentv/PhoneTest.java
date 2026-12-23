@@ -22,6 +22,9 @@ import static org.junit.Assert.*;
 
 @RunWith(AndroidJUnit4.class)
 public class PhoneTest {
+    @org.junit.Before public void offlineReleaseChecks(){ReleaseUpdate.feed=()->"[]";}
+    @org.junit.After public void resetReleaseChecks(){ReleaseUpdate.feed=null;}
+
     final Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
     final Context test=InstrumentationRegistry.getInstrumentation().getContext();
     final MockWebServer server=new MockWebServer();
