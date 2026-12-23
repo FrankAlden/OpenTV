@@ -4,7 +4,7 @@
 
 用电视遥控器找电影、选集追剧、看直播。适用于运行 Android 6.0 或更新系统、允许安装 APK 的 Android TV、Google TV 和安卓电视盒子。
 
-[直接下载 v0.1.0 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.0/OpenTV-TV-v0.1.0.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.0/OpenTV-TV-v0.1.0.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.0) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
+[直接下载 v0.1.2 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.2/OpenTV-TV-v0.1.2.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.2/OpenTV-TV-v0.1.2.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.2) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
 
 在电视浏览器中下载 APK，或用电脑将 APK 复制到 U 盘，插到电视上，用文件管理器打开并按系统提示安装。安装后在应用列表中打开 **OpenTV**。不适用于三星 Tizen、LG webOS、Apple tvOS 或禁止安装第三方 APK 的机型。
 
