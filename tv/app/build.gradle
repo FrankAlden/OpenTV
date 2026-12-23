@@ -10,10 +10,11 @@ android {
         buildConfigField 'String', 'DEVICE_TYPE', '"Android TV"'
         minSdk 23
         targetSdk 35
-        versionCode 3
-        versionName '0.1.2'
+        versionCode 4
+        versionName '0.1.3'
         testInstrumentationRunner 'io.github.frankalden.opentv.UpdateOfflineRunner'
     }
+    sourceSets.androidTest.java.srcDir '../sharedTest/java'
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

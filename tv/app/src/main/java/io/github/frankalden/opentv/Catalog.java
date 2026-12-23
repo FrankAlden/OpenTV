@@ -34,6 +34,7 @@ final class Catalog {
     static final class Item {
         final String name, cover, description, tag, id, site, api, type, year;
         final List<Line> lines = new ArrayList<>();
+        boolean loadingLines;
         Item(JSONObject o, Source s) {
             site=s.name;
             api=s.url;
@@ -199,13 +200,25 @@ final class Catalog {
                     if(items.size()>=1800)continue;
                     items.put(key,ch=new Item(label,kind));
                 }
-                if(ch.lines.size()>=15) continue;
-                boolean duplicate=false;
-                for(Line l:ch.lines) if(l.episodes.get(0).url.equals(u)){duplicate=true;break;}
-                if(duplicate)continue;
-                Line line=new Line(origin+" · "+(ch.lines.size()+1));
-                line.episodes.add(new Source(label,u));
-                ch.lines.add(line);
+                appendLine(ch,origin,u);
+            }
+        }
+    }
+    private static void appendLine(Item ch,String origin,String u){
+        if(ch.lines.size()>=15)return;
+        for(Line l:ch.lines)if(l.episodes.get(0).url.equals(u))return;
+        Line line=new Line(origin+" · "+(ch.lines.size()+1));
+        line.episodes.add(new Source(ch.name,u));
+        ch.lines.add(line);
+    }
+    // Merge parsed batches on the UI thread. Never reorder a channel or route already selected.
+    static void mergeChannels(LinkedHashMap<String,Item> all,LinkedHashMap<String,Item> batch,String origin){
+        for(String key:batch.keySet()){
+            Item ch=all.get(key), incoming=batch.get(key);
+            if(ch==null){
+                if(all.size()<1800)all.put(key,incoming);
+            }else{
+                for(Line line:incoming.lines)appendLine(ch,origin,line.episodes.get(0).url);
             }
         }
     }

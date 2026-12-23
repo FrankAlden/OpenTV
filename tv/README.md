@@ -4,9 +4,11 @@
 
 用电视遥控器找电影、选集追剧、看直播。适用于运行 Android 6.0 或更新系统、允许安装 APK 的 Android TV、Google TV 和安卓电视盒子。
 
-[直接下载 v0.1.2 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.2/OpenTV-TV-v0.1.2.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.2/OpenTV-TV-v0.1.2.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.2) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
+[直接下载 v0.1.3 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.3/OpenTV-TV-v0.1.3.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.3/OpenTV-TV-v0.1.3.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.3) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
 
 在电视浏览器中下载 APK，或用电脑将 APK 复制到 U 盘，插到电视上，用文件管理器打开并按系统提示安装。安装后在应用列表中打开 **OpenTV**。不适用于三星 Tizen、LG webOS、Apple tvOS 或禁止安装第三方 APK 的机型。
+
+使用 v0.1.2 正式版时，可用遥控器进入「设置 → 检查更新 → 下载并更新」。更早的版本请下载电视版 APK 覆盖安装，无需卸载。
 
 ## 遥控器操作
 
@@ -25,6 +27,12 @@
 - 兼容 TVBox JSON 中的苹果 CMS JSON 接口（`sites[].api`）与直播列表（`lives[].url`）。单独导入 M3U 或 TXT 列表会进入纯直播模式。支持 UTF-8、最大 4 MiB、HTTP(S) 播放地址，不执行第三方脚本和插件。
 - 播放器使用 AndroidX Media3，支持 HLS、DASH、MP4。具体编解码能力取决于设备。不解析需要额外登录、插件或 DRM 授权的网页。
 - 收藏、历史和设置保存在电视本机，不与电脑版同步。卸载或清除应用数据将移除本机记录。搜索词会发往选用的站点，加载片库、海报、播放列表和视频时会访问相应服务器。优先使用可信的 HTTPS 地址。
+
+## 直播优化（v0.1.3）
+
+频道列表分批显示。开台慢或播放中断时，播放器会抽查当前频道最多两条备用线路，优先尝试能读到媒体数据的线路。检测会产生少量额外流量。只有一条线路时，播放中断后会尝试重连一次。
+
+播放器在本机记录各线路的起播耗时和近期卡顿情况，连续稳定播放约 20 秒才记为优选。短时间内反复卡顿会加快换线。直播画面可能略晚于实时信号，实际流畅度仍取决于频道来源和网络。
 
 ## 本地构建和测试
 

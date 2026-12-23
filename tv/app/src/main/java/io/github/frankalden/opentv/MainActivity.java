@@ -32,6 +32,8 @@ public class MainActivity extends Tv {
     boolean returnToYear;
     List<Catalog.Source> genres=new ArrayList<>();
     List<Catalog.Item> front, channels;
+    int channelRequest;
+    Runnable refreshChannels;
     List<Catalog.Item> results=new ArrayList<>();
     boolean returning;
     int previousItem;
@@ -81,7 +83,7 @@ public class MainActivity extends Tv {
         front=null;channels=null;filter=0;genres.clear();page=1;type=0;results.clear();
     }
     void open(int dest){
-        generation++;tab=dest;
+        generation++;tab=dest;refreshChannels=null;
         body.removeAllViews();
         for(int i=0;i<menu.length;i++)menu[i].setActivated(i==dest);
         menu[tab].requestFocus();
@@ -323,11 +325,12 @@ public class MainActivity extends Tv {
     }
     void loadChannels(LinearLayout options){
         deck();
+        refreshChannels=null;
         if(channels!=null){showChannels(options);return;}
         if(config.lives.isEmpty() && config.list.isEmpty()){
             empty(content,"当前配置没有直播频道，请导入 M3U、TXT 或带 lives 的配置。",null);return;
         }
-        TextView pending=status(content,"正在获取直播频道…");
+        status(content,"正在获取直播频道…");
         if(!config.list.isEmpty()){
             String list=config.list;
             load(()->{
@@ -337,23 +340,29 @@ public class MainActivity extends Tv {
             },items->{channels=items;showChannels(options);},()->empty(content,"无法解析直播列表",null));
             return;
         }
-        String[] texts=new String[config.lives.size()];
-        int[] left={texts.length};
+        int request=++channelRequest;
+        int[] left={config.lives.size()};
         Catalog.Config current=config;
-        for(int j=0;j<texts.length;j++){
-            int index=j;
-            Runnable finished=()->{
-                if(--left[0]!=0){
-                    pending.setText("正在加载频道列表   "+(texts.length-left[0])+" / "+texts.length);
-                    return;
-                }
-                load(()->{
-                    LinkedHashMap<String,Catalog.Item> map=new LinkedHashMap<>();
-                    for(int k=0;k<texts.length;k++)if(texts[k]!=null) Catalog.addChannels(map,texts[k],current.lives.get(k).name);
-                    return new ArrayList<>(map.values());
-                },items->{channels=items;showChannels(options);},()->empty(content,"无法读取频道，请更换配置。",null));
-            };
-            load(()->Net.get(current.lives.get(index).url),raw->{texts[index]=raw;finished.run();},finished);
+        LinkedHashMap<String,Catalog.Item> all=new LinkedHashMap<>();
+        for(Catalog.Source source:current.lives){
+            Net.IO.execute(()->{
+                LinkedHashMap<String,Catalog.Item> batch=new LinkedHashMap<>();
+                try{Catalog.addChannels(batch,Net.get(source.url),source.name);}
+                catch(Exception unavailable){batch.clear();}
+                ui.post(()->{
+                    if(request!=channelRequest||current!=config||isFinishing()||isDestroyed())return;
+                    left[0]--;
+                    if(batch.isEmpty()&&left[0]>0)return;
+                    boolean first=channels==null;
+                    Catalog.mergeChannels(all,batch,source.name);
+                    for(Catalog.Item ch:all.values())ch.loadingLines=left[0]>0;
+                    if(!first&&batch.isEmpty())return;
+                    channels=new ArrayList<>(all.values());
+                    if(tab!=LIVE)return;
+                    if(first)showChannels(options);
+                    else if(refreshChannels!=null)refreshChannels.run();
+                });
+            });
         }
     }
     void showChannels(LinearLayout bar){
@@ -369,28 +378,36 @@ public class MainActivity extends Tv {
         List<String> names=new ArrayList<>();
         java.util.HashSet<String> stars=new java.util.HashSet<>();
         for(Catalog.Item it:library.items(Library.FAV))stars.add(it.key());
-        int pos=0;
         String last=library.prefs.getString("lastChannel","");
-        for(Catalog.Item ch:channels) {
-            boolean fav=stars.contains(ch.key());
-            if(filter==1&&!fav||filter>=2&&!ch.type.equals(groups.get(filter)))continue;
-            if(ch.key().equals(last))pos=subset.size();
-            subset.add(ch);
-            names.add((fav?"★ ":"")+ch.name+(ch.lines.size()>1?"  · "+ch.lines.size()+"线":""));
-        }
         action(bar,groups.get(filter),()->choose("频道分组",groups,filter,i->{filter=i;open(LIVE);}));
-        if(names.isEmpty()){status(content,"播放直播时按菜单键或确认键，可收藏频道。");return;}
-        add(content,text("共 "+names.size()+" 个频道    ·    长按确认键收藏    ·    播放中按上下键换台",14,SOFT,false),MATCH,29);
+        TextView summary=text("",14,SOFT,false);
+        add(content,summary,MATCH,29);
         GridView g=labels(names,5,i->{
             previousItem=i;returning=true;
-            WatchActivity.live(this,subset,i);
+            WatchActivity.live(this,new ArrayList<>(subset),i);
         });
         g.setOnItemLongClickListener((a,v,i,id)->{
             notifyUser(library.toggle(subset.get(i))?"已收藏":"已取消收藏");
             open(LIVE);return true;
         });
         add(content,g,MATCH,0,1);
-        if(menu[LIVE].hasFocus())focusGrid(g,pos);
+        refreshChannels=()->{
+            names.clear();subset.clear();
+            for(Catalog.Item ch:channels){
+                if(!groups.contains(ch.type))groups.add(ch.type);
+                boolean fav=stars.contains(ch.key());
+                if(filter==1&&!fav||filter>=2&&!ch.type.equals(groups.get(filter)))continue;
+                subset.add(ch);
+                names.add((fav?"★ ":"")+ch.name+(ch.lines.size()>1?"  · "+ch.lines.size()+"线":""));
+            }
+            summary.setText(names.isEmpty()?"播放直播时按菜单键或确认键，可收藏频道。":
+                    "共 "+names.size()+" 个频道    ·    长按确认键收藏    ·    播放中按上下键换台");
+            ((BaseAdapter)g.getAdapter()).notifyDataSetChanged();
+        };
+        refreshChannels.run();
+        int pos=0;
+        for(int i=0;i<subset.size();i++)if(subset.get(i).key().equals(last))pos=i;
+        if(!names.isEmpty()&&menu[LIVE].hasFocus())focusGrid(g,pos);
     }
 
     void saved(){

@@ -58,7 +58,7 @@ public final class PhoneHome extends MainActivity {
         if(dest==HOME && config.sites.isEmpty() && (!config.list.isEmpty()||!config.lives.isEmpty()))dest=LIVE;
         if((dest==SETTINGS || dest==SEARCH) && tab!=SETTINGS && tab!=SEARCH)previousTab=tab;
         if(getCurrentFocus()!=null)hideKeyboard(getCurrentFocus());
-        tab=dest;generation++;feed=null;
+        tab=dest;generation++;feed=null;refreshChannels=null;
         body.removeAllViews();
         nav.setVisibility(dest==SEARCH||dest==SETTINGS?View.GONE:View.VISIBLE);
         for(int i=0;i<sections.length;i++){
@@ -343,6 +343,11 @@ public final class PhoneHome extends MainActivity {
                 notifyUser(library.toggle(subset.get(i))?"已收藏":"已取消收藏");open(LIVE);return true;
             });
             add(area,grid,MATCH,0,1);grid.setSelection(Math.min(channelPosition,names.size()-1));
+        };
+        refreshChannels=()->{
+            for(Catalog.Item c:channels)if(!groups.contains(c.type))groups.add(c.type);
+            if(area.getChildAt(0) instanceof GridView)channelPosition=gridIndex(area);
+            draw.run();
         };
         draw.run();
         field.addTextChangedListener(new TextWatcher(){

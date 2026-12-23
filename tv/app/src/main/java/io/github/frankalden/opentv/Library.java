@@ -96,14 +96,38 @@ final class Library {
     }
     String lineKey(Catalog.Item item) { return "line:"+item.key(); }
     int best(Catalog.Item item) {
+        return LivePolicy.pick(costs(item),java.util.Collections.emptySet(),java.util.Collections.emptyMap());
+    }
+    private JSONObject history(Catalog.Item item){
+        try{return new JSONObject(prefs.getString("quality:"+item.key(),"{}"));}
+        catch(Exception e){return new JSONObject();}
+    }
+    int[] costs(Catalog.Item item){
+        JSONObject history=history(item);
         String saved=prefs.getString(lineKey(item),"");
-        for(int n=0;n<item.lines.size();n++)if(saved.equals(addressId(item,n)))return n;
-        return 0;
+        int[] result=new int[item.lines.size()];
+        long now=System.currentTimeMillis();
+        for(int i=0;i<result.length;i++){
+            String id=addressId(item,i);
+            JSONArray record=history.optJSONArray(id);
+            result[i]=record!=null?LivePolicy.cost(record.optInt(0),now-record.optLong(1)):
+                    saved.equals(id)?LivePolicy.UNKNOWN-1:LivePolicy.UNKNOWN;
+        }
+        return result;
     }
     static String addressId(Catalog.Item item,int i) {
         return Integer.toHexString(item.lines.get(i).episodes.get(0).url.hashCode());
     }
-    void prefer(Catalog.Item item,int i) {
-        prefs.edit().putString(lineKey(item),addressId(item,i)).apply();
+    void quality(Catalog.Item item,int line,int cost) {
+        // Keep only current routes. Signed/expiring stream URLs never go into preferences.
+        JSONObject previous=history(item), next=new JSONObject();
+        try {
+            for(int i=0;i<item.lines.size();i++){
+                String id=addressId(item,i);
+                if(i==line)next.put(id,new JSONArray().put(cost).put(System.currentTimeMillis()));
+                else if(previous.has(id))next.put(id,previous.get(id));
+            }
+            prefs.edit().putString("quality:"+item.key(),next.toString()).remove(lineKey(item)).apply();
+        }catch(org.json.JSONException ignored){}
     }
 }

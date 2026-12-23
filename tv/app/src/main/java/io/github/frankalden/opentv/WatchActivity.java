@@ -5,6 +5,9 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
+import android.os.SystemClock;
+import androidx.media3.exoplayer.DefaultLivePlaybackSpeedControl;
+import java.util.HashMap;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -17,6 +20,8 @@ import androidx.media3.common.MimeTypes;
 import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.datasource.DefaultHttpDataSource;
+import androidx.media3.datasource.HttpDataSource;
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.DefaultLoadControl;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
@@ -40,10 +45,20 @@ public class WatchActivity extends Tv {
                 .putExtra("ep",ep).putExtra("start",start));
     }
     List<Catalog.Item> items;
-    int index,line,ep,started,stalls;
+    int index,line,ep,started;
+    LivePolicy policy;
+    LiveProbe probes;
+    final HashMap<Integer,Integer> samples=new HashMap<>();
+    long connecting, startupMs, bufferingSince, initialBuffer;
+    boolean retriedLive;
+    int visibleRoutes;
+    final Runnable probeTask=this::probeAlternatives;
+    final Runnable liveTimeout=this::checkBuffer;
     long resume;
     boolean isLive,ready,showActions,failed,paused,finished;
     ExoPlayer player;
+    Player.Listener playbackEvents;
+    int attempt;
     PlayerView video;
     TextView title,help,state,clock;
     ProgressBar progress,wait;
@@ -58,12 +73,17 @@ public class WatchActivity extends Tv {
     final Runnable tick=new Runnable(){
         public void run(){
             if(player==null)return;
+            if(isLive&&visibleRoutes!=item().lines.size()){
+                visibleRoutes=item().lines.size();
+                prepareControls();
+            }
             updateClock();
             if(player.isPlaying()){
                 started++;
                 if(started%5==0)save();
-                if(isLive && started==12) {
-                    library.prefer(item(),line);
+                if(isLive && !failed && started==LivePolicy.STABLE_SECONDS) {
+                    library.quality(item(),line,LivePolicy.stableCost(startupMs));
+                    retriedLive=false;
                     tried.clear();
                     tried.add(line);
                 }
@@ -129,14 +149,72 @@ public class WatchActivity extends Tv {
         super.onStart();
         if(!isFinishing())start();
     }
+    boolean hasAlternative(){
+        return tried.size()<Math.min(LivePolicy.MAX_TRIES,item().lines.size());
+    }
+    void stopWaiting(){
+        ui.removeCallbacks(timeout);
+        ui.removeCallbacks(probeTask);
+        ui.removeCallbacks(liveTimeout);
+        if(probes!=null){probes.cancel();probes=null;}
+    }
+    void beginWait(){
+        stopWaiting();
+        if(paused)return;
+        if(!isLive){ui.postDelayed(timeout,18000);return;}
+        bufferingSince=SystemClock.elapsedRealtime();
+        initialBuffer=player.getTotalBufferedDuration();
+        samples.clear();
+        ui.postDelayed(probeTask,ready?400:LivePolicy.PROBE_DELAY);
+        ui.postDelayed(liveTimeout,1200);
+    }
+    void probeAlternatives(){
+        if(!hasAlternative())return;
+        probes=new LiveProbe();
+        int[] costs=library.costs(item());
+        HashSet<Integer> skip=new HashSet<>(tried);
+        for(int k=0;k<2;k++){
+            int i=LivePolicy.pick(costs,skip,samples);
+            if(i<0)break;
+            skip.add(i);
+            probes.check(item().lines.get(i).episodes.get(0).url,ui,ms->{
+                samples.put(i,ms);
+                checkBuffer();
+            });
+        }
+    }
+    void checkBuffer(){
+        ui.removeCallbacks(liveTimeout);
+        if(player==null||failed||paused||player.getPlaybackState()!=Player.STATE_BUFFERING)return;
+        long elapsed=SystemClock.elapsedRealtime()-bufferingSince;
+        boolean verified=false;
+        for(int ms:samples.values())if(ms>=0){verified=true;break;}
+        boolean filling=player.getTotalBufferedDuration()>initialBuffer+300;
+        int limit=policy.deadline(ready,hasAlternative(),verified,filling);
+        if(elapsed>=limit){failure("连接超时");return;}
+        // Other lists can append backup routes while the first channel is already playing.
+        if(probes==null&&hasAlternative())probeAlternatives();
+        ui.postDelayed(liveTimeout,Math.min(500,limit-elapsed));
+    }
     void start(){
-        release();
-        failed=false;ready=false;finished=false;started=0;stalls=0;
+        attempt++;
+        if(isLive&&player!=null){
+            // Keep the same video surface and audio session across live switches.
+            ui.removeCallbacks(tick);ui.removeCallbacks(hide);stopWaiting();
+            player.removeListener(playbackEvents);
+            player.stop();
+            getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        }else release();
+        failed=false;ready=false;finished=false;started=0;
+        policy=new LivePolicy();
+        connecting=SystemClock.elapsedRealtime();
+        samples.clear();
         tried.add(line);
         showActions=false;buttons.setVisibility(View.GONE);
         String uri=route().episodes.get(ep).url;
         title.setText(item().name+"   ·   "+(isLive?route().name:route().episodes.get(ep).name));
         if(help!=null) help.setText(isLive?"上下换台     左右切换线路     确认打开菜单     返回退出":"左右快进快退 10 秒     确认暂停或播放     上下选集和线路     返回退出");
+        visibleRoutes=item().lines.size();
         prepareControls();
         if(isLive) library.prefs.edit().putString("lastChannel",item().key()).apply();
         state.setText("正在连接 "+route().name+"…");
@@ -144,25 +222,50 @@ public class WatchActivity extends Tv {
         lower.setVisibility(View.VISIBLE);
         DefaultHttpDataSource.Factory data=new DefaultHttpDataSource.Factory().setUserAgent(Net.AGENT)
                 .setConnectTimeoutMs(5500).setReadTimeoutMs(10000);
-        DefaultLoadControl buffers=new DefaultLoadControl.Builder()
-            .setBufferDurationsMs(isLive?9000:15000,isLive?30000:45000,isLive?900:1200,2300)
-            .build();
-        ExoPlayer current=new ExoPlayer.Builder(this).setLoadControl(buffers)
-            .setMediaSourceFactory(new DefaultMediaSourceFactory(data)).build();
-        player=current;
-        player.setAudioAttributes(AudioAttributes.DEFAULT,true);
-        video.setPlayer(current);
-        current.addListener(new Player.Listener(){
+        DefaultMediaSourceFactory sources=new DefaultMediaSourceFactory(data);
+        if(isLive)sources.setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(){
+            @Override public long getRetryDelayMsFor(LoadErrorInfo info){
+                // Do not retry a missing or denied entry point. A segment 404 can be temporary.
+                if(info.exception instanceof HttpDataSource.InvalidResponseCodeException){
+                    HttpDataSource.InvalidResponseCodeException error=
+                            (HttpDataSource.InvalidResponseCodeException)info.exception;
+                    int code=error.responseCode;
+                    if(uri.equals(error.dataSpec.uri.toString())&&
+                            (code==401||code==403||code==404||code==410))return C.TIME_UNSET;
+                }
+                return super.getRetryDelayMsFor(info);
+            }
+        });
+        if(player==null){
+            DefaultLoadControl buffers=new DefaultLoadControl.Builder()
+                .setBufferDurationsMs(isLive?16000:15000,isLive?40000:45000,isLive?900:1200,isLive?2800:2300)
+                .build();
+            ExoPlayer.Builder builder=new ExoPlayer.Builder(this).setLoadControl(buffers);
+            // Allow adaptive live streams to move farther from the live edge after a rebuffer.
+            if(isLive)builder.setLivePlaybackSpeedControl(new DefaultLivePlaybackSpeedControl.Builder()
+                    .setTargetLiveOffsetIncrementOnRebufferMs(1500).build());
+            player=builder.build();
+            player.setAudioAttributes(AudioAttributes.DEFAULT,true);
+            video.setPlayer(player);
+        }
+        ExoPlayer current=player;
+        int session=attempt;
+        playbackEvents=new Player.Listener(){
             @Override public void onPlaybackStateChanged(int playbackState){
-                if(player!=current||failed)return;
-                ui.removeCallbacks(timeout);
+                if(player!=current||session!=attempt||failed)return;
+                stopWaiting();
                 if(playbackState==Player.STATE_BUFFERING){
                     wait.setVisibility(View.VISIBLE);
                     if(ready)state.setText("缓冲中…");
-                    if(isLive&&ready&&++stalls>=3&&tried.size()<item().lines.size()){
-                        ui.post(()->{if(player==current)failure("多次缓冲");});
-                    } else ui.postDelayed(timeout,isLive?8500:18000);
+                    if(isLive&&ready&&!paused){
+                        started=0;
+                        policy.stall(SystemClock.elapsedRealtime());
+                        library.quality(item(),line,LivePolicy.STALL);
+                    }
+                    beginWait();
                 }else if(playbackState==Player.STATE_READY){
+                    if(isLive&&!ready)startupMs=SystemClock.elapsedRealtime()-connecting;
+                    samples.clear();
                     ready=true;wait.setVisibility(View.GONE);
                     state.setText("");reveal();
                 }else if(playbackState==Player.STATE_ENDED){
@@ -173,7 +276,7 @@ public class WatchActivity extends Tv {
                 }
             }
             @Override public void onIsPlayingChanged(boolean playing){
-                if(player!=current)return;
+                if(player!=current||session!=attempt)return;
                 if(playing){
                     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                     reveal();
@@ -183,14 +286,15 @@ public class WatchActivity extends Tv {
                 }
             }
             @Override public void onPlayerError(PlaybackException err){
-                if(player==current)failure("此线路暂时无法播放");
+                if(player==current&&session==attempt)failure("此线路暂时无法播放");
             }
-        });
+        };
+        current.addListener(playbackEvents);
         MediaItem.Builder media=new MediaItem.Builder().setUri(uri);
         String path=uri.toLowerCase(java.util.Locale.ROOT);
         if(path.contains(".m3u8"))media.setMimeType(MimeTypes.APPLICATION_M3U8);
         else if(path.contains(".mpd"))media.setMimeType(MimeTypes.APPLICATION_MPD);
-        current.setMediaItem(media.build());
+        current.setMediaSource(sources.createMediaSource(media.build()));
         if(!isLive&&resume>0)current.seekTo(resume);
         current.prepare();
         current.setPlayWhenReady(!paused);
@@ -199,17 +303,38 @@ public class WatchActivity extends Tv {
     void prepareControls(){}
     void failure(String why){
         if(failed)return;
-        failed=true;ui.removeCallbacks(timeout);
+        failed=true;stopWaiting();
         if(ready&&!isLive)resume=player.getCurrentPosition();
-        int max=item().lines.size();
-        for(int n=1;n<max && tried.size()<6;n++){
-            int next=(line+n)%max;
-            if(!tried.contains(next)&&ep<item().lines.get(next).episodes.size()){
-                line=next;
+        if(isLive)library.quality(item(),line,LivePolicy.FAILED);
+        recover(why,SystemClock.elapsedRealtime()+4000);
+    }
+    void recover(String why,long deadline){
+        int session=attempt;
+        int max=item().lines.size(),next=-1;
+        if(isLive){
+            if(hasAlternative())next=LivePolicy.pick(library.costs(item()),tried,samples);
+            else if(!ready&&item().loadingLines&&tried.size()<LivePolicy.MAX_TRIES
+                    &&SystemClock.elapsedRealtime()<deadline){
+                // A fast playlist can contain a dead link while another playlist is still arriving.
+                state.setText("正在等待备用线路…");
                 ExoPlayer previous=player;
-                ui.post(()->{if(player==previous)start();});
+                ui.postDelayed(()->{if(player==previous&&session==attempt)recover(why,deadline);},200);
                 return;
+            }else if(ready&&!retriedLive){
+                // Re-open the live edge once when a working stream drops and no backup remains.
+                retriedLive=true;next=line;
             }
+        }else{
+            for(int n=1;n<max && tried.size()<6;n++){
+                int i=(line+n)%max;
+                if(!tried.contains(i)&&ep<item().lines.get(i).episodes.size()){next=i;break;}
+            }
+        }
+        if(next>=0){
+            int target=next;
+            ExoPlayer previous=player;
+            ui.post(()->{if(player==previous&&session==attempt){line=target;start();}});
+            return;
         }
         wait.setVisibility(View.GONE);
         state.setText(why+"。请重试、切换线路或返回选择其他片源。");
@@ -232,9 +357,13 @@ public class WatchActivity extends Tv {
     }
     void toggle(){
         if(player==null)return;
-        if(failed||finished){resume=0;paused=false;tried.clear();start();return;}
+        if(failed||finished){resume=0;paused=false;retriedLive=false;tried.clear();start();return;}
         paused=player.getPlayWhenReady();
-        if(paused)player.pause();else player.play();
+        if(paused){stopWaiting();player.pause();}
+        else {
+            player.play();
+            if(player.getPlaybackState()==Player.STATE_BUFFERING)beginWait();
+        }
         reveal();
     }
     void menu(boolean show){
@@ -263,17 +392,17 @@ public class WatchActivity extends Tv {
     void channel(int i){
         index=(i+items.size())%items.size();
         line=library.best(item());ep=0;resume=0;paused=false;
-        tried.clear();start();
+        retriedLive=false;tried.clear();start();
     }
     void episode(int i){
         save();ep=i;resume=0;paused=false;
-        tried.clear();start();
+        retriedLive=false;tried.clear();start();
     }
     void switchLine(int i){
         int next=(i+item().lines.size())%item().lines.size();
         if(ep>=item().lines.get(next).episodes.size()){notifyUser("这条线路没有当前集数");return;}
         if(!isLive&&player!=null&&ready&&!failed)resume=player.getCurrentPosition();
-        line=next;paused=false;tried.clear();start();
+        line=next;paused=false;retriedLive=false;tried.clear();start();
     }
     @Override public boolean dispatchKeyEvent(KeyEvent event){
         if(player==null)return super.dispatchKeyEvent(event);
@@ -327,9 +456,11 @@ public class WatchActivity extends Tv {
         }
     }
     void release(){
-        ui.removeCallbacks(tick);ui.removeCallbacks(hide);ui.removeCallbacks(timeout);
+        ui.removeCallbacks(tick);ui.removeCallbacks(hide);stopWaiting();
         if(player!=null){
             ExoPlayer old=player;player=null;
+            old.removeListener(playbackEvents);
+            playbackEvents=null;
             video.setPlayer(null);
             old.release();
         }
