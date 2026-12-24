@@ -179,7 +179,7 @@ public class WatchActivity extends Tv {
         int[] costs=library.costs(item());
         HashSet<Integer> skip=new HashSet<>(tried);
         for(int k=0;k<2;k++){
-            int i=LivePolicy.pick(costs,skip,samples);
+            int i=LivePolicy.pickBackup(item(),costs,skip,samples);
             if(i<0)break;
             skip.add(i);
             probes.check(item().lines.get(i).episodes.get(0).url,ui,ms->{
@@ -201,7 +201,8 @@ public class WatchActivity extends Tv {
         if(probes==null&&hasAlternative())probeAlternatives();
         ui.postDelayed(liveTimeout,Math.min(500,limit-elapsed));
     }
-    void start(){
+    void start(){ start(false); }
+    private void start(boolean forceHls){
         attempt++;
         if(isLive&&player!=null){
             // Keep the same video surface and audio session across live switches.
@@ -230,13 +231,13 @@ public class WatchActivity extends Tv {
         DefaultMediaSourceFactory sources=new DefaultMediaSourceFactory(data);
         if(isLive)sources.setLoadErrorHandlingPolicy(new DefaultLoadErrorHandlingPolicy(){
             @Override public long getRetryDelayMsFor(LoadErrorInfo info){
-                // Do not retry a missing or denied entry point. A segment 404 can be temporary.
+                // Stop on access denials even if the playlist loaded. A segment 404 can be temporary.
                 if(info.exception instanceof HttpDataSource.InvalidResponseCodeException){
                     HttpDataSource.InvalidResponseCodeException error=
                             (HttpDataSource.InvalidResponseCodeException)info.exception;
                     int code=error.responseCode;
-                    if(uri.equals(error.dataSpec.uri.toString())&&
-                            (code==401||code==403||code==404||code==410))return C.TIME_UNSET;
+                    if(code==401||code==403||((code==404||code==410)&&uri.equals(error.dataSpec.uri.toString())))
+                        return C.TIME_UNSET;
                 }
                 return super.getRetryDelayMsFor(info);
             }
@@ -256,6 +257,8 @@ public class WatchActivity extends Tv {
         ExoPlayer current=player;
         if(danmaku!=null)danmaku.start();
         int session=attempt;
+        String path=uri.toLowerCase(java.util.Locale.ROOT);
+        boolean hls=forceHls||path.contains(".m3u8");
         playbackEvents=new Player.Listener(){
             @Override public void onPositionDiscontinuity(Player.PositionInfo before,Player.PositionInfo after,int reason){
                 if(danmaku!=null)danmaku.view.invalidate();
@@ -297,13 +300,20 @@ public class WatchActivity extends Tv {
                 }
             }
             @Override public void onPlayerError(PlaybackException err){
-                if(player==current&&session==attempt)failure("此线路暂时无法播放");
+                if(player!=current||session!=attempt||failed)return;
+                // Some HTTP endpoints return a playlist without a .m3u8 suffix.
+                // Retry once only if progressive sniffing failed, never on an access denial.
+                if(isLive&&!ready&&!hls&&!path.contains(".mpd")&&
+                        err.errorCode==PlaybackException.ERROR_CODE_PARSING_CONTAINER_UNSUPPORTED){
+                    ui.post(()->{if(player==current&&session==attempt&&!failed)start(true);});
+                    return;
+                }
+                failure(isLive?liveError(err):"此线路暂时无法播放");
             }
         };
         current.addListener(playbackEvents);
         MediaItem.Builder media=new MediaItem.Builder().setUri(uri);
-        String path=uri.toLowerCase(java.util.Locale.ROOT);
-        if(path.contains(".m3u8"))media.setMimeType(MimeTypes.APPLICATION_M3U8);
+        if(hls)media.setMimeType(MimeTypes.APPLICATION_M3U8);
         else if(path.contains(".mpd"))media.setMimeType(MimeTypes.APPLICATION_MPD);
         current.setMediaSource(sources.createMediaSource(media.build()));
         if(!isLive&&resume>0)current.seekTo(resume);
@@ -312,6 +322,19 @@ public class WatchActivity extends Tv {
         ui.post(tick);
     }
     void prepareControls(){}
+    private static String liveError(PlaybackException error){
+        for(Throwable t=error;t!=null;t=t.getCause()){
+            if(t instanceof HttpDataSource.InvalidResponseCodeException){
+                int code=((HttpDataSource.InvalidResponseCodeException)t).responseCode;
+                if(code==401||code==403)return "直播源拒绝访问（HTTP "+code+"）";
+                if(code==404||code==410)return "直播地址已失效（HTTP "+code+"）";
+                return "直播源响应异常（HTTP "+code+"）";
+            }
+            if(t instanceof javax.net.ssl.SSLException)return "无法与直播源建立安全连接";
+            if(t instanceof java.net.SocketTimeoutException)return "直播源连接超时";
+        }
+        return "此线路暂时无法播放";
+    }
     void failure(String why){
         if(failed)return;
         failed=true;stopWaiting();
@@ -323,7 +346,7 @@ public class WatchActivity extends Tv {
         int session=attempt;
         int max=item().lines.size(),next=-1;
         if(isLive){
-            if(hasAlternative())next=LivePolicy.pick(library.costs(item()),tried,samples);
+            if(hasAlternative())next=LivePolicy.pickBackup(item(),library.costs(item()),tried,samples);
             else if(!ready&&item().loadingLines&&tried.size()<LivePolicy.MAX_TRIES
                     &&SystemClock.elapsedRealtime()<deadline){
                 // A fast playlist can contain a dead link while another playlist is still arriving.

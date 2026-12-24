@@ -19,6 +19,7 @@ import static org.junit.Assert.*;
 public class LivePlaybackTest {
     final Context app=InstrumentationRegistry.getInstrumentation().getTargetContext();
     final MockWebServer server=new MockWebServer();
+    final java.util.concurrent.atomic.AtomicInteger denials=new java.util.concurrent.atomic.AtomicInteger();
     final boolean phone=app.getPackageName().endsWith("mobile.debug");
     String base;
     Library library;
@@ -28,10 +29,32 @@ public class LivePlaybackTest {
         library=new Library(app);
         byte[] clip=Net.read(InstrumentationRegistry.getInstrumentation().getContext()
                 .getAssets().open("sample.mp4"),100000);
+        // First five seconds of sample.mp4 remuxed to MPEG-TS, no new codecs.
+        byte[] ts=Net.read(InstrumentationRegistry.getInstrumentation().getContext()
+                .getAssets().open("live.ts"),100000);
         server.setDispatcher(new Dispatcher(){
             public MockResponse dispatch(RecordedRequest r){
                 String path=r.getPath();
                 if(path.equals("/bad"))return new MockResponse().setResponseCode(404);
+                if(path.equals("/forbidden.m3u8"))return new MockResponse().setBody(
+                        "#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\ndenied.ts\n#EXT-X-ENDLIST\n");
+                if(path.equals("/denied.ts")){
+                    denials.incrementAndGet();
+                    return new MockResponse().setResponseCode(403);
+                }
+                if(path.equals("/channel"))return new MockResponse().setHeader("Content-Type","application/vnd.apple.mpegurl")
+                        .setBody("#EXTM3U\n#EXT-X-TARGETDURATION:5\n#EXTINF:5,\nlarge.ts\n#EXT-X-ENDLIST\n");
+                if(path.equals("/large.ts")){
+                    // Pad with standard null packets to exceed 4 MiB and 4 Mbit/s in a 5 s segment.
+                    Buffer body=new Buffer();
+                    byte[] padding=new byte[188];
+                    padding[0]=0x47;padding[1]=0x1f;padding[2]=(byte)0xff;padding[3]=0x10;
+                    for(int offset=0;offset<ts.length;offset+=188){
+                        body.write(ts,offset,188);
+                        for(int n=0;n<150;n++)body.write(padding);
+                    }
+                    return new MockResponse().setHeader("Content-Type","video/mp2t").setBody(body);
+                }
                 if(path.equals("/fast"))return new MockResponse().setBody("A,"+base+"/good.mp4");
                 if(path.equals("/late"))return new MockResponse().setBody("A,"+base+"/extra.mp4\nB,"+base+"/good.mp4")
                         .setBodyDelay(3,TimeUnit.SECONDS);
@@ -78,6 +101,30 @@ public class LivePlaybackTest {
         library.clear("quality:"+all.get("TEST").key());
         Class<?> player=phone?Class.forName("io.github.frankalden.opentv.PhonePlayer"):WatchActivity.class;
         return ActivityScenario.launch(new Intent(app,player).putExtra("live",true));
+    }
+    @Test public void deniedSegmentFallsBackWithoutRepeatingRequest() throws Exception {
+        try(ActivityScenario<WatchActivity> s=launch("/forbidden.m3u8")){
+            await(s,a->a.line==2&&a.player.isPlaying(),6000);
+            assertEquals(1,denials.get());
+        }
+    }
+    @Test public void extensionlessHlsReadsPastFourMiB() throws Exception {
+        try(ActivityScenario<WatchActivity> s=launch("/channel")){
+            await(s,a->a.line==0&&a.player.isPlaying()&&a.player.getBufferedPosition()>=4800,8500);
+            s.onActivity(a->assertEquals(1,a.tried.size()));
+        }
+    }
+    @Test public void oldFavoriteStillWorksWhenRoutesMerge() throws Exception {
+        String old=library.prefs.getString(Library.FAV,"[]");
+        try{
+            Catalog.Item entry=new Catalog.Item("CCTV-17 HD (1080p)","Education");
+            library.prefs.edit().putString(Library.FAV,new org.json.JSONArray().put(entry.meta()).toString()).apply();
+            Catalog.Item merged=new Catalog.Item("CCTV17","央视频道");
+            assertTrue(library.favorite(merged));
+            assertEquals(merged.key(),library.items(Library.FAV).get(0).key());
+            assertFalse(library.toggle(merged));
+            assertTrue(library.items(Library.FAV).isEmpty());
+        }finally{library.prefs.edit().putString(Library.FAV,old).apply();}
     }
     @Test public void slowStartSkipsHtmlAndRemembersFailure() throws Exception {
         try(ActivityScenario<WatchActivity> s=launch("/slow.mp4")){

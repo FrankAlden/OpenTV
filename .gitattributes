@@ -8,6 +8,7 @@
 *.nsi text eol=lf
 *.ps1 text eol=lf
 *.mp4 binary
+tv/app/src/androidTest/assets/live.ts binary
 *.webp binary
 *.java text eol=lf
 *.gradle text eol=lf

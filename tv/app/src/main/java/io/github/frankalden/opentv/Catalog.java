@@ -72,7 +72,7 @@ final class Catalog {
             } catch(Exception e) { throw new IllegalArgumentException(e); }
         }
         static Item restore(JSONObject o) throws Exception {
-            if(o.optString("api").isEmpty()) return new Item(o.getString("name"),o.optString("type"));
+            if(o.optString("api").isEmpty()) return new Item(channelName(o.getString("name")),o.optString("type"));
             return new Item(new JSONObject().put("vod_name",o.getString("name")).put("vod_id",o.getString("id"))
                     .put("vod_pic",o.optString("cover")).put("vod_remarks",o.optString("tag")).put("type_name",o.optString("type")),
                     new Source(o.optString("site"),o.getString("api")));
@@ -166,6 +166,35 @@ final class Catalog {
     }
 
     private static final Pattern GROUP=Pattern.compile("group-title=\"([^\"]+)\"",Pattern.CASE_INSENSITIVE);
+    // Strip only known presentation qualifiers. CCTV5+, CCTV4K and regional feeds are distinct.
+    private static final Pattern CCTV=Pattern.compile(
+            "^CCTV[- ]?(4K|8K|[1-9]|1[0-7])(\\+?)(?:\\s*(?:HD|SD|高清|综合|频道|\\(\\d{3,4}[pi]\\)|\\[(?:Geo-blocked|Not 24/7)\\]))*$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern SATELLITE=Pattern.compile(
+            "^(\\w+) Satellite TV(?: (?:HD|SD|\\(\\d{3,4}[pi]\\)|\\[(?:Geo-blocked|Not 24/7)\\]))*$",Pattern.CASE_INSENSITIVE);
+    static String channelName(String label){
+        java.util.regex.Matcher station=SATELLITE.matcher(label);
+        if(station.matches()){
+            switch(station.group(1).toLowerCase(Locale.ROOT)){
+                case "beijing":return "北京卫视";
+                case "bingtuan":return "兵团卫视";
+                case "guangdong":return "广东卫视";
+                case "jiangsu":return "江苏卫视";
+                case "shandong":return "山东卫视";
+                case "shenzhen":return "深圳卫视";
+                case "sichuan":return "四川卫视";
+                case "yanbian":return "延边卫视";
+                case "yunnan":return "云南卫视";
+                case "zhejiang":return "浙江卫视";
+                case "hunan":return "湖南卫视";
+            }
+        }
+        java.util.regex.Matcher m=CCTV.matcher(label);
+        return m.matches()?"CCTV"+m.group(1).toUpperCase(Locale.ROOT)+m.group(2):label;
+    }
+    static String channelKey(String key){
+        return key.startsWith("tv|")?"tv|"+channelName(key.substring(3)):key;
+    }
     static void addChannels(LinkedHashMap<String,Item> items,String body,String origin) {
         String group="其他频道", name=null, m3uGroup=group;
         for(String entry:body.replace("\uFEFF","").split("\n")) {
@@ -190,7 +219,9 @@ final class Catalog {
                 kind=group;
             }
             if(!safeGroup(kind+" "+label)||label.isEmpty()||label.length()>90||kind.contains("更新时间")||label.contains("更新时间"))continue;
-            label=label.replaceFirst("(?i)^CCTV[- ]?(\\d+)([+]?)(?:高清|综合|频道|\\s*)$","CCTV$1$2");
+            label=channelName(label);
+            if(kind.equals("📺央视频道")||("IPTV-org".equals(origin)&&CCTV.matcher(label).matches()))kind="央视频道";
+            if(label.endsWith("卫视")&&("IPTV-org".equals(origin)||kind.endsWith("卫视频道")))kind="卫视频道";
             for(String src:row.split("#")) {
                 String u=src.split("\\|",2)[0].trim();
                 if(!http(u))continue;

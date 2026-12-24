@@ -50,4 +50,19 @@ final class LivePolicy {
         }
         return best;
     }
+
+    // Several addresses can be mirrors of one unresponsive server. Spread the first
+    // attempts across hosts, but keep a measured, stable route ahead of unknown ones.
+    static int pickBackup(Catalog.Item item,int[] costs,Set<Integer> excluded,Map<Integer,Integer> samples){
+        Set<String> used=new java.util.HashSet<>();
+        for(int i:excluded)used.add(host(item,i));
+        int[] adjusted=costs.clone();
+        for(int i=0;i<adjusted.length;i++){
+            if(!excluded.contains(i)&&costs[i]>=UNKNOWN-1&&used.contains(host(item,i)))adjusted[i]+=800;
+        }
+        return pick(adjusted,excluded,samples);
+    }
+    private static String host(Catalog.Item item,int i){
+        return java.net.URI.create(item.lines.get(i).episodes.get(0).url).getHost().toLowerCase(java.util.Locale.ROOT);
+    }
 }

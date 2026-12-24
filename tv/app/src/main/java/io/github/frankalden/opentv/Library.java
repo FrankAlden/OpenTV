@@ -67,7 +67,7 @@ final class Library {
         JSONArray a=array(key);
         for(int i=0;i<a.length();i++){
             JSONObject o=a.optJSONObject(i);
-            if(o!=null && item.key().equals(o.optString("key")))return o;
+            if(o!=null && item.key().equals(Catalog.channelKey(o.optString("key"))))return o;
         }
         return null;
     }
@@ -83,7 +83,7 @@ final class Library {
         if(entry!=null)next.put(entry);
         for(int i=0;i<old.length()&&next.length()<160;i++) {
             JSONObject o=old.optJSONObject(i);
-            if(o!=null&&!id.equals(o.optString("key")))next.put(o);
+            if(o!=null&&!id.equals(Catalog.channelKey(o.optString("key"))))next.put(o);
         }
         prefs.edit().putString(key,next.toString()).apply();
     }

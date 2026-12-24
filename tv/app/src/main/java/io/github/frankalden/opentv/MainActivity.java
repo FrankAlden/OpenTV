@@ -378,7 +378,7 @@ public class MainActivity extends Tv {
         List<String> names=new ArrayList<>();
         java.util.HashSet<String> stars=new java.util.HashSet<>();
         for(Catalog.Item it:library.items(Library.FAV))stars.add(it.key());
-        String last=library.prefs.getString("lastChannel","");
+        String last=Catalog.channelKey(library.prefs.getString("lastChannel",""));
         action(bar,groups.get(filter),()->choose("频道分组",groups,filter,i->{filter=i;open(LIVE);}));
         TextView summary=text("",14,SOFT,false);
         add(content,summary,MATCH,29);
