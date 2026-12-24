@@ -4,11 +4,11 @@
 
 用电视遥控器找电影、选集追剧、看直播。适用于运行 Android 6.0 或更新系统、允许安装 APK 的 Android TV、Google TV 和安卓电视盒子。
 
-[直接下载 v0.1.3 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.3/OpenTV-TV-v0.1.3.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.3/OpenTV-TV-v0.1.3.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.3) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
+[直接下载 v0.1.4 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.4/OpenTV-TV-v0.1.4.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.4/OpenTV-TV-v0.1.4.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.4) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
 
 在电视浏览器中下载 APK，或用电脑将 APK 复制到 U 盘，插到电视上，用文件管理器打开并按系统提示安装。安装后在应用列表中打开 **OpenTV**。不适用于三星 Tizen、LG webOS、Apple tvOS 或禁止安装第三方 APK 的机型。
 
-使用 v0.1.2 正式版时，可用遥控器进入「设置 → 检查更新 → 下载并更新」。更早的版本请下载电视版 APK 覆盖安装，无需卸载。
+使用 v0.1.2 或更高正式版时，可用遥控器进入「设置 → 检查更新 → 下载并更新」。更早的版本请下载电视版 APK 覆盖安装，无需卸载。
 
 ## 遥控器操作
 
@@ -47,3 +47,7 @@
 在独立的 Android TV 模拟器中运行 `.\gradlew.bat :app:connectedDebugAndroidTest`，可验证播放、续播、遥控器换台、故障切换、海报列表和历史记录。测试使用调试包、本机 HTTP 服务与示例素材，并清理调试包的测试记录。
 
 电视版使用 [AndroidX Media3](https://github.com/androidx/media) 播放。遥控器交互参考了 [Android TV 示例](https://github.com/android/tv-samples)、[Jellyfin Android TV](https://github.com/jellyfin/jellyfin-androidtv) 和 [TVBox](https://github.com/ZxxXinI/tvbox)。OpenTV 源码按仓库的 [MIT 许可证](../LICENSE) 提供，各依赖遵循其原许可证。
+
+## 点播弹幕（v0.1.4）
+
+按遥控器上键或下键打开播放菜单，选择「弹幕」后开启。弹幕默认关闭，与其他平台同片、同年份、同集的观众共享。可调整透明度、时间，撤回本机在本集的上一条，或举报并隐藏。不要发送个人信息。

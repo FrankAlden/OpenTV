@@ -1,6 +1,6 @@
 # OpenTV 安卓手机版
 
-[下载手机版 v0.1.3 APK](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.3.apk) · [SHA-256 校验值](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.3.apk.sha256) · [扫码安装](https://frankalden.github.io/OpenTV/#mobile-guide) · [电视版](../)
+[下载手机版 v0.1.4 APK](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.4.apk) · [SHA-256 校验值](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.4.apk.sha256) · [扫码安装](https://frankalden.github.io/OpenTV/#mobile-guide) · [电视版](../)
 
 适用于 Android 6.0 及以上手机。应用 ID 为 `io.github.frankalden.opentv.mobile`。手机版、电视版各自保存配置、观看进度、搜索词和收藏，可以同时安装。
 
@@ -38,3 +38,7 @@
 调试包使用独立的 `.debug` 后缀。正式包生成于 `mobile/build/outputs/apk/release/`，安装前需用自己的发布密钥签名，后续更新必须保留该签名。
 
 只连接专用测试模拟器时，可运行 `.\gradlew.bat :mobile:connectedDebugAndroidTest`。测试使用本地 HTTP 示例片库和短片，会替换并清理调试包的数据。
+
+## 点播弹幕（v0.1.4）
+
+轻点画面打开播放控件，选择「弹幕」后开启。弹幕默认关闭，与其他平台同片、同年份、同集的观众共享。可调整透明度、时间，撤回本机在本集的上一条，或举报并隐藏。不要发送个人信息。
