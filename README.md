@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.4/OpenTV-Mobile-v0.1.4.apk"><img src="assets/download-mobile.svg" width="238" alt="下载 OpenTV 安卓手机版 APK，4.29 MB"></a>
+  <a href="https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.5/OpenTV-Mobile-v0.1.5.apk"><img src="assets/download-mobile.svg" width="238" alt="下载 OpenTV 安卓手机版 APK，4.29 MB"></a>
   &nbsp;
-  <a href="https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.4/OpenTV-TV-v0.1.4.apk"><img src="assets/download-tv.svg" width="238" alt="下载 OpenTV 安卓电视版 APK，4.26 MB"></a>
+  <a href="https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.5/OpenTV-TV-v0.1.5.apk"><img src="assets/download-tv.svg" width="238" alt="下载 OpenTV 安卓电视版 APK，4.26 MB"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.4/OpenTV-v0.1.4-Windows-x64-Setup.exe"><img src="assets/download-setup.svg" width="238" alt="下载 Windows x64 安装包"></a>
+  <a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.5/OpenTV-v0.1.5-Windows-x64-Setup.exe"><img src="assets/download-setup.svg" width="238" alt="下载 Windows x64 安装包"></a>
   &nbsp;
-  <a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.4/OpenTV-v0.1.4-Windows-x64.zip"><img src="assets/download-zip.svg" width="238" alt="下载 Windows x64 免安装版 ZIP"></a>
+  <a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.5/OpenTV-v0.1.5-Windows-x64.zip"><img src="assets/download-zip.svg" width="238" alt="下载 Windows x64 免安装版 ZIP"></a>
 </p>
 
 <p align="center">
@@ -31,6 +31,12 @@
 
 ## 下载与安装
 
+### 直播换线改进（v0.1.5）
+
+同一频道的不同名称会归到一起，例如 CCTV-17 HD 和 CCTV17。CCTV5 与 CCTV5+ 仍分开显示。遇到直播源拒绝访问时，播放器会尝试备用线路，优先考虑不同服务器，并兼容部分没有 .m3u8 后缀的直播地址。
+
+Windows 默认订阅为央视和卫视补充了两个公开列表。线路体检会尝试读取视频分片，未能验证的线路可以手动尝试。实际画质和稳定性取决于节目源与网络。
+
 ### 三端点播弹幕（v0.1.4）
 
 手机轻点画面，电视按上下键，Windows 内置播放器移到控制栏，选择「弹幕」并主动开启。发送时，文字与播放时间点对同一房间的观众公开。暂停、拖动、换集时，弹幕随视频时间同步。可调透明度、提前或延后显示、撤回本机在本集的上一条弹幕，也可举报并隐藏。
@@ -41,16 +47,16 @@
 
 **Windows 老用户升级**　v0.1.3 起可点击版本号检查更新。请从发布页手动下载安装，升级前退出 OpenTV 并备份程序目录里的 `data` 文件夹。安装版使用原安装目录，便携版解压到新目录后复制旧版的 `data` 文件夹。
 
-安卓手机选 **Mobile**，安卓电视和盒子选 **TV**。两个版本均为 **v0.1.4**，支持 Android 6.0 及以上。电脑版 **v0.1.4** 支持 Windows x64。
+安卓手机选 **Mobile**，安卓电视和盒子选 **TV**。两个版本均为 **v0.1.5**，支持 Android 6.0 及以上。电脑版 **v0.1.5** 支持 Windows x64。
 
 | 版本 | 怎样使用 | SHA-256 |
 | --- | --- | --- |
-| [安卓手机版 APK](https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.4/OpenTV-Mobile-v0.1.4.apk) | 用手机浏览器下载，打开 `OpenTV-Mobile-v0.1.4.apk`，按系统提示安装。也可从[官网直接下载](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.4.apk)。 | [手机版校验值](https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.4/OpenTV-Mobile-v0.1.4.apk.sha256) |
-| [安卓电视版 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.4/OpenTV-TV-v0.1.4.apk) | 电视浏览器直接下载，或把 APK 复制到 U 盘，在电视或盒子的文件管理器中打开安装。 | [APK 校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.4/OpenTV-TV-v0.1.4.apk.sha256) |
-| [中文安装版 EXE](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.4/OpenTV-v0.1.4-Windows-x64-Setup.exe) | 双击安装包，选择安装位置，完成后从开始菜单打开 OpenTV。 | [安装包校验值](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.4/OpenTV-v0.1.4-Windows-x64-Setup.exe.sha256) |
-| [免安装版 ZIP](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.4/OpenTV-v0.1.4-Windows-x64.zip) | 完整解压到可写的文件夹，双击 `OpenTV.exe`。 | [压缩包校验值](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.4/OpenTV-v0.1.4-Windows-x64.zip.sha256) |
+| [安卓手机版 APK](https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.5/OpenTV-Mobile-v0.1.5.apk) | 用手机浏览器下载，打开 `OpenTV-Mobile-v0.1.5.apk`，按系统提示安装。也可从[官网直接下载](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.5.apk)。 | [手机版校验值](https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.5/OpenTV-Mobile-v0.1.5.apk.sha256) |
+| [安卓电视版 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.5/OpenTV-TV-v0.1.5.apk) | 电视浏览器直接下载，或把 APK 复制到 U 盘，在电视或盒子的文件管理器中打开安装。 | [APK 校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.5/OpenTV-TV-v0.1.5.apk.sha256) |
+| [中文安装版 EXE](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.5/OpenTV-v0.1.5-Windows-x64-Setup.exe) | 双击安装包，选择安装位置，完成后从开始菜单打开 OpenTV。 | [安装包校验值](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.5/OpenTV-v0.1.5-Windows-x64-Setup.exe.sha256) |
+| [免安装版 ZIP](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.5/OpenTV-v0.1.5-Windows-x64.zip) | 完整解压到可写的文件夹，双击 `OpenTV.exe`。 | [压缩包校验值](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.5/OpenTV-v0.1.5-Windows-x64.zip.sha256) |
 
-如果直链打不开，请在[手机版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/mobile-v0.1.4)、[电视版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.4) 或[电脑版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/v0.1.4) 的 **Assets** 中选安装包。GitHub 的 **Code / Download ZIP** 下载的是项目源代码。
+如果直链打不开，请在[手机版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/mobile-v0.1.5)、[电视版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.5) 或[电脑版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/v0.1.5) 的 **Assets** 中选安装包。GitHub 的 **Code / Download ZIP** 下载的是项目源代码。
 
 <details>
 <summary>如何核对下载文件？</summary>
@@ -58,10 +64,10 @@
 手机版和电视版 APK 均已签名。电脑版安装包尚未进行 Windows 代码签名。打开下载目录，在 PowerShell 运行对应命令，把输出的 SHA-256 与上表中的校验值比对。若不一致，请勿运行。
 
 ```powershell
-Get-FileHash .\OpenTV-Mobile-v0.1.4.apk -Algorithm SHA256
-Get-FileHash .\OpenTV-TV-v0.1.4.apk -Algorithm SHA256
-Get-FileHash .\OpenTV-v0.1.4-Windows-x64-Setup.exe -Algorithm SHA256
-Get-FileHash .\OpenTV-v0.1.4-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\OpenTV-Mobile-v0.1.5.apk -Algorithm SHA256
+Get-FileHash .\OpenTV-TV-v0.1.5.apk -Algorithm SHA256
+Get-FileHash .\OpenTV-v0.1.5-Windows-x64-Setup.exe -Algorithm SHA256
+Get-FileHash .\OpenTV-v0.1.5-Windows-x64.zip -Algorithm SHA256
 ```
 
 </details>
@@ -127,7 +133,7 @@ npm.cmd ci --ignore-scripts
 node scripts/build-opentv.mjs "C:\path\to\TVBox Desktop"
 ```
 
-生成的程序位于 `dist/OpenTV-v0.1.4-Windows-x64/`。
+生成的程序位于 `dist/OpenTV-v0.1.5-Windows-x64/`。
 
 若要复现安装包，请将本页发布的原始便携版 ZIP 放入 `dist/`，使用 PowerShell 7 和 NSIS 3。在仓库根目录运行以下命令。脚本会先核对 ZIP 的 SHA-256，打包时不会读取本机的播放器目录或观看记录。
 

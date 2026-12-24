@@ -1,6 +1,6 @@
 # OpenTV 安卓手机版
 
-[下载手机版 v0.1.4 APK](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.4.apk) · [SHA-256 校验值](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.4.apk.sha256) · [扫码安装](https://frankalden.github.io/OpenTV/#mobile-guide) · [电视版](../)
+[下载手机版 v0.1.5 APK](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.5.apk) · [SHA-256 校验值](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.5.apk.sha256) · [扫码安装](https://frankalden.github.io/OpenTV/#mobile-guide) · [电视版](../)
 
 适用于 Android 6.0 及以上手机。应用 ID 为 `io.github.frankalden.opentv.mobile`。手机版、电视版各自保存配置、观看进度、搜索词和收藏，可以同时安装。
 
@@ -20,6 +20,10 @@
 冷启动会检查 [OpenTV 官方 Releases](https://github.com/FrankAlden/OpenTV/releases) 的手机版新版本。在「我的 → 设置 → 关于 OpenTV → 检查更新」也能手动检查。更新提示显示版本和更新说明；取消不会改变收藏、片源或观看进度。v0.1.2 之前的版本需从官网下载对应的正式包覆盖安装，无需卸载。
 
 只有与已安装正式版同包名、同证书且版本号更高的官方 APK 才能覆盖升级。程序验证发行资产摘要和安装包后交给 Android 系统安装器，不能静默安装；若系统禁止安装，先确认是否确实信任发布方，再自行决定是否允许此应用安装更新。没有合格的直接更新资产时，请只从官方发布页核对，不要卸载旧版。测试包带独立的 `.debug` 后缀，不能用来原地更新正式包。
+
+## 直播换线改进（v0.1.5）
+
+同一频道的不同名称会归到一起，例如 CCTV-17 HD 和 CCTV17。CCTV5 与 CCTV5+ 仍分开显示。遇到直播源拒绝访问时，播放器会尝试备用线路，优先考虑不同服务器，并兼容部分没有 .m3u8 后缀的直播地址。
 
 ## 直播优化（v0.1.3）
 

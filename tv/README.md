@@ -4,7 +4,7 @@
 
 用电视遥控器找电影、选集追剧、看直播。适用于运行 Android 6.0 或更新系统、允许安装 APK 的 Android TV、Google TV 和安卓电视盒子。
 
-[直接下载 v0.1.4 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.4/OpenTV-TV-v0.1.4.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.4/OpenTV-TV-v0.1.4.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.4) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
+[直接下载 v0.1.5 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.5/OpenTV-TV-v0.1.5.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.5/OpenTV-TV-v0.1.5.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.5) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
 
 在电视浏览器中下载 APK，或用电脑将 APK 复制到 U 盘，插到电视上，用文件管理器打开并按系统提示安装。安装后在应用列表中打开 **OpenTV**。不适用于三星 Tizen、LG webOS、Apple tvOS 或禁止安装第三方 APK 的机型。
 
@@ -27,6 +27,10 @@
 - 兼容 TVBox JSON 中的苹果 CMS JSON 接口（`sites[].api`）与直播列表（`lives[].url`）。单独导入 M3U 或 TXT 列表会进入纯直播模式。支持 UTF-8、最大 4 MiB、HTTP(S) 播放地址，不执行第三方脚本和插件。
 - 播放器使用 AndroidX Media3，支持 HLS、DASH、MP4。具体编解码能力取决于设备。不解析需要额外登录、插件或 DRM 授权的网页。
 - 收藏、历史和设置保存在电视本机，不与电脑版同步。卸载或清除应用数据将移除本机记录。搜索词会发往选用的站点，加载片库、海报、播放列表和视频时会访问相应服务器。优先使用可信的 HTTPS 地址。
+
+## 直播换线改进（v0.1.5）
+
+同一频道的不同名称会归到一起，例如 CCTV-17 HD 和 CCTV17。CCTV5 与 CCTV5+ 仍分开显示。遇到直播源拒绝访问时，播放器会尝试备用线路，优先考虑不同服务器，并兼容部分没有 .m3u8 后缀的直播地址。
 
 ## 直播优化（v0.1.3）
 
