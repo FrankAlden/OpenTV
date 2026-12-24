@@ -60,6 +60,7 @@ public class WatchActivity extends Tv {
     Player.Listener playbackEvents;
     int attempt;
     PlayerView video;
+    Danmaku danmaku;
     TextView title,help,state,clock;
     ProgressBar progress,wait;
     LinearLayout lower,buttons;
@@ -110,6 +111,10 @@ public class WatchActivity extends Tv {
         video.setFocusable(false);
         video.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
         put(root,video,MATCH,MATCH,Gravity.CENTER);
+        if(!isLive){
+            danmaku=new Danmaku(this);
+            put(root,danmaku.view,MATCH,MATCH,Gravity.CENTER);
+        }
         LinearLayout center=col();
         center.setGravity(Gravity.CENTER);
         wait=new ProgressBar(this);
@@ -249,9 +254,14 @@ public class WatchActivity extends Tv {
             video.setPlayer(player);
         }
         ExoPlayer current=player;
+        if(danmaku!=null)danmaku.start();
         int session=attempt;
         playbackEvents=new Player.Listener(){
+            @Override public void onPositionDiscontinuity(Player.PositionInfo before,Player.PositionInfo after,int reason){
+                if(danmaku!=null)danmaku.view.invalidate();
+            }
             @Override public void onPlaybackStateChanged(int playbackState){
+                if(danmaku!=null)danmaku.view.invalidate();
                 if(player!=current||session!=attempt||failed)return;
                 stopWaiting();
                 if(playbackState==Player.STATE_BUFFERING){
@@ -276,6 +286,7 @@ public class WatchActivity extends Tv {
                 }
             }
             @Override public void onIsPlayingChanged(boolean playing){
+                if(danmaku!=null)danmaku.view.invalidate();
                 if(player!=current||session!=attempt)return;
                 if(playing){
                     getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
@@ -383,6 +394,7 @@ public class WatchActivity extends Tv {
             if(ep+1<route().episodes.size())action(buttons,"下一集",()->episode(ep+1));
         }
         if(item().lines.size()>1)action(buttons,"切换线路",()->choose("选择线路",item().lines,line,this::switchLine));
+        if(danmaku!=null)action(buttons,"弹幕",danmaku::open);
         action(buttons,library.favorite(item())?"取消收藏":"收藏",()->{
             notifyUser(library.toggle(item())?"已收藏":"已取消收藏");menu(false);
         });
@@ -456,6 +468,7 @@ public class WatchActivity extends Tv {
         }
     }
     void release(){
+        if(danmaku!=null)danmaku.stop();
         ui.removeCallbacks(tick);ui.removeCallbacks(hide);stopWaiting();
         if(player!=null){
             ExoPlayer old=player;player=null;

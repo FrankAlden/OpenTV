@@ -102,6 +102,7 @@ public final class PhonePlayer extends WatchActivity {
         if(seek!=null)seek.setProgress(0);
         clock.setText("");
         buttons.removeAllViews();buttons.setVisibility(View.VISIBLE);
+        if(danmaku!=null)option("弹幕",danmaku::open);
         if(isLive)option("选台",()->{
             List<String> labels=new ArrayList<>();
             for(Catalog.Item channel:items)labels.add(channel.name);

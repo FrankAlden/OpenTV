@@ -7,7 +7,7 @@ $version = (Get-Content -LiteralPath "$root\package.json" -Raw | ConvertFrom-Jso
 $base = "OpenTV-v$version-Windows-x64"
 $archive = Join-Path $root "dist\$base.zip"
 $installer = Join-Path $root "dist\$base-Setup.exe"
-$expected = '2dd57498c89ce20f3fce38d12caf3ebcc21eb89cd65e1c3229ea473d8aae945d'
+$expected = 'a3a1771750141605698968e5628afac7e902ddce5b6d11d2cfba507243c8e8fc'
 if ((Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $expected) {
     throw "Unexpected $base.zip. Use the verified portable ZIP for v$version."
 }
