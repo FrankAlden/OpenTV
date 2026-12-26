@@ -4,7 +4,7 @@
 
 用电视遥控器找电影、选集追剧、看直播。适用于运行 Android 6.0 或更新系统、允许安装 APK 的 Android TV、Google TV 和安卓电视盒子。
 
-[直接下载 v0.1.5 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.5/OpenTV-TV-v0.1.5.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.5/OpenTV-TV-v0.1.5.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.5) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
+[直接下载 v0.1.6 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.6/OpenTV-TV-v0.1.6.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.6/OpenTV-TV-v0.1.6.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.6) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
 
 在电视浏览器中下载 APK，或用电脑将 APK 复制到 U 盘，插到电视上，用文件管理器打开并按系统提示安装。安装后在应用列表中打开 **OpenTV**。不适用于三星 Tizen、LG webOS、Apple tvOS 或禁止安装第三方 APK 的机型。
 
@@ -39,6 +39,8 @@
 播放器在本机记录各线路的起播耗时和近期卡顿情况，连续稳定播放约 20 秒才记为优选。短时间内反复卡顿会加快换线。直播画面可能略晚于实时信号，实际流畅度仍取决于频道来源和网络。
 
 ## 本地构建和测试
+
+v0.1.6 正式版支持省略标点、空格及部分片名别名。搜索会按需向每个站点发出最多三次请求。标有多个源的海报可以直接按确认键进入详情，长按确认键可选择其他源。使用自定义配置时仍只搜索该配置内的站点。
 
 准备 JDK 17、Android SDK Platform 35、Build Tools 34.0.0，设置 `ANDROID_HOME` 或在本目录的 `local.properties` 指定 `sdk.dir`。在本目录运行以下命令。macOS 或 Linux 下使用 `./gradlew`。
 

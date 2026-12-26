@@ -1,6 +1,6 @@
 # OpenTV 安卓手机版
 
-[下载手机版 v0.1.5 APK](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.5.apk) · [SHA-256 校验值](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.5.apk.sha256) · [扫码安装](https://frankalden.github.io/OpenTV/#mobile-guide) · [电视版](../)
+[下载手机版 v0.1.6 APK](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.6.apk) · [SHA-256 校验值](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.6.apk.sha256) · [扫码安装](https://frankalden.github.io/OpenTV/#mobile-guide) · [电视版](../)
 
 适用于 Android 6.0 及以上手机。应用 ID 为 `io.github.frankalden.opentv.mobile`。手机版、电视版各自保存配置、观看进度、搜索词和收藏，可以同时安装。
 
@@ -14,6 +14,8 @@
 - 在「我的」右上角进入设置。支持导入 TVBox JSON 订阅及 UTF-8 编码的 M3U、TXT 直播列表。仅导入直播列表时进入纯直播模式，可在设置中恢复公开配置。
 
 与电视版共用[默认配置](../app/src/main/assets/default.json)。搜索词会发送到当前配置的站点。海报、节目和直播均由第三方提供，可能消耗移动流量。请使用可信配置和有权访问的内容。
+
+v0.1.6 正式版会根据片名、年份和类型整理搜索结果，在需要时用别名或短词补查，每个站点最多请求三次。轻点海报进入详情，长按有多个源的海报可选择其他源。升级保留自定义配置。
 
 ## 应用内更新（从 0.1.2 开始）
 
