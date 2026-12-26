@@ -14,10 +14,12 @@ final class PosterFeed extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     private final View header;
     private final Pick select,hold;
     private final int height;
+    private final boolean search;
     final RecyclerView view;
 
     PosterFeed(Tv owner,List<Catalog.Item> data,View top,Pick click,Pick longClick) {
         a=owner;items=data;header=top;select=click;hold=longClick;
+        search=data instanceof VodSearch.Results;
         int width=a.getResources().getConfiguration().screenWidthDp;
         int count=Math.max(2,Math.min(6,(width-20)/108));
         height=Math.max(115,Math.round(((width-20)/count-10)*1.43f));
@@ -45,7 +47,7 @@ final class PosterFeed extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
     }
     final class Tile extends RecyclerView.ViewHolder {
         final ImageView cover;
-        final TextView title,sub;
+        final TextView title,sub,metadata;
         Tile(LinearLayout box){
             super(box);
             box.setLayoutParams(new RecyclerView.LayoutParams(MATCH,WRAP));
@@ -54,7 +56,10 @@ final class PosterFeed extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             a.add(box,cover,MATCH,height);
             title=a.text("",14,WHITE,true);
             sub=a.text("",12,SOFT,false);
-            a.gap(box,6);a.add(box,title,MATCH,20);a.add(box,sub,MATCH,18);
+            a.gap(box,6);a.add(box,title,MATCH,20);
+            metadata=search?a.text("",11,MINT,false):null;
+            if(search)a.add(box,metadata,MATCH,17);
+            a.add(box,sub,MATCH,18);
             box.setOnClickListener(v->pick(select));
             if(hold!=null)box.setOnLongClickListener(v->{pick(hold);return true;});
         }
@@ -66,7 +71,8 @@ final class PosterFeed extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
             Catalog.Item it=items.get(i);
             Net.image(cover,it.cover);
             title.setText(it.name);
-            sub.setText(it.site+(it.tag.isEmpty()?"":" · "+it.tag));
+            if(search)metadata.setText(((VodSearch.Results)items).caption(i));
+            sub.setText(search?it.tag:it.site+(it.tag.isEmpty()?"":" · "+it.tag));
         }
     }
 }

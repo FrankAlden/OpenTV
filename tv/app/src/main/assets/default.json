@@ -1,10 +1,14 @@
 {
-  "name":"OpenTV 电视版公开配置",
+  "name":"OpenTV 公开配置",
   "sites":[
-    {"name":"光速资源","type":"cms","api":"https://api.guangsuapi.com/api.php/provide/vod"},
-    {"name":"无尽资源","type":"cms","api":"https://api.wujinapi.com/api.php/provide/vod"},
-    {"name":"豪华资源","type":"cms","api":"https://hhzyapi.com/api.php/provide/vod"},
-    {"name":"魔都资源","type":"cms","api":"https://caiji.moduapi.cc/api.php/provide/vod"}
+    {"key":"guangsu","name":"光速资源","type":"cms","api":"https://api.guangsuapi.com/api.php/provide/vod"},
+    {"key":"lzi","name":"量子资源","type":"cms","api":"https://cj.lziapi.com/api.php/provide/vod"},
+    {"key":"ffzy","name":"非凡资源","type":"cms","api":"https://api.ffzyapi.com/api.php/provide/vod"},
+    {"key":"opentv_vod_5b61b29658","name":"魔都资源","type":"cms","api":"https://caiji.moduapi.cc/api.php/provide/vod"},
+    {"key":"opentv_bfzy","name":"暴风资源","type":"cms","api":"https://bfzyapi.com/api.php/provide/vod"},
+    {"key":"opentv_cz2","name":"厂长二号","type":"cms","api":"https://api.changzhang.tv/api.php/provide/vod"},
+    {"key":"dyttzy","name":"电影天堂资源","type":"cms","api":"https://caiji.dyttzyapi.com/api.php/provide/vod"},
+    {"key":"opentv_vod_e622c86aa3","name":"360资源","type":"cms","api":"https://360zyzz.com/api.php/provide/vod"}
   ],
   "lives":[
     {"name":"IPTV 公共列表","url":"https://raw.githubusercontent.com/Guovin/iptv-api/gd/output/result.m3u"},

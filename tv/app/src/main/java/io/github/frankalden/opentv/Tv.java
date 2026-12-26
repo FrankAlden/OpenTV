@@ -29,7 +29,7 @@ abstract class Tv extends Activity {
     final Handler ui=new Handler(Looper.getMainLooper());
     Library library;
     float scale;
-    int generation;
+    volatile int generation;
     Toast toast;
     interface Pick { void select(int index); }
     interface Result<T>{ void done(T value); }
@@ -184,6 +184,7 @@ abstract class Tv extends Activity {
         return grid;
     }
     GridView posters(List<Catalog.Item> items,boolean compact,Pick onClick) {
+        boolean search=items instanceof VodSearch.Results;
         GridView g=grid(6);
         g.setAdapter(new BaseAdapter(){
             public int getCount(){return items.size();}
@@ -199,7 +200,12 @@ abstract class Tv extends Activity {
                 TextView name=text(item.name,15,WHITE,true);
                 inset(name,5,0);
                 add(tile,name,MATCH,26);
-                TextView sub=text(item.site+(item.tag.isEmpty()?"":"  ·  "+item.tag),12,SOFT,false);
+                if(search){
+                    TextView metadata=text(((VodSearch.Results)items).caption(i),11,MINT,false);
+                    inset(metadata,5,0);
+                    add(tile,metadata,MATCH,16);
+                }
+                TextView sub=text(search?item.tag:item.site+(item.tag.isEmpty()?"":"  ·  "+item.tag),12,SOFT,false);
                 inset(sub,5,0);
                 add(tile,sub,MATCH,17);
                 return tile;

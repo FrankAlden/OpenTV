@@ -43,11 +43,17 @@ final class Net {
         return new String(fetch(url,LIMIT),StandardCharsets.UTF_8);
     }
     private static byte[] fetch(String spec,int cap) throws IOException {
+        return fetch(spec,cap,8500);
+    }
+    static String query(String url,int budgetMs) throws IOException {
+        return new String(fetch(url,LIMIT,budgetMs),StandardCharsets.UTF_8);
+    }
+    private static byte[] fetch(String spec,int cap,int budgetMs) throws IOException {
         if(!Catalog.http(spec))throw new IOException("仅支持 HTTP 和 HTTPS");
         HttpURLConnection c=(HttpURLConnection)new URL(spec).openConnection();
         try {
-            c.setConnectTimeout(5500);
-            c.setReadTimeout(8500);
+            c.setConnectTimeout(Math.min(5500,budgetMs));
+            c.setReadTimeout(Math.min(8500,budgetMs));
             c.setRequestProperty("User-Agent",AGENT);
             c.setInstanceFollowRedirects(true);
             int status=c.getResponseCode();

@@ -1,0 +1,102 @@
+package io.github.frankalden.opentv;
+
+import org.json.JSONObject;
+import org.junit.Test;
+import java.nio.file.*;
+import java.util.*;
+import static org.junit.Assert.*;
+
+public class VodSearchTest {
+    final Catalog.Source site=new Catalog.Source("测试","https://example.org");
+    final VodSearch.Aliases dictionary;
+    public VodSearchTest()throws Exception{
+        dictionary=new VodSearch.Aliases(new String(Files.readAllBytes(Paths.get("src/main/assets/search-aliases.json")),java.nio.charset.StandardCharsets.UTF_8));
+    }
+    VodSearch plan(String q){return new VodSearch(q,dictionary);}
+    Catalog.Item item(String id,String name,String year,String type)throws Exception{
+        return new Catalog.Item(new JSONObject().put("vod_id",id).put("vod_name",name)
+                .put("vod_year",year).put("type_name",type),site);
+    }
+    @Test public void variants(){
+        for(String q:new String[]{"哈利波特","哈利波特剧场版","哈利 波特","哈利•波特","Harry Potter"})
+            assertTrue(plan(q).requests.contains("哈利·波特"));
+        assertTrue(plan("哈利波特与魔法石2026").requests.contains("哈利·波特与魔法石"));
+        assertTrue(plan("動物").requests.contains("動物"));
+        assertTrue(plan("全面启动").requests.contains("盗梦空间"));
+        assertTrue(plan("蜘蛛侠崭新之日").requests.contains("蜘蛛侠：崭新之日"));
+        assertTrue(plan("阿尔法计划").requests.contains("阿尔"));
+        assertTrue(plan("。。。。").requests.isEmpty());
+        assertEquals("",plan("2012").year);
+        assertEquals("",plan("银翼杀手2049").year);
+        assertEquals("蜘蛛侠：崭新之日",plan("蜘蛛侠：崭新之日").requests.get(0));
+        assertTrue(plan("速 度 与 激 情 １０").requests.contains("速度与激情10"));
+    }
+    @Test public void searchAndOrder()throws Exception{
+        for(String q:new String[]{"哈利波特剧场版","哈利 波特","哈利·波特与魔法石","Harry Potter","哈利波特与魔法石2001"}){
+            List<String> calls=new ArrayList<>();
+            List<VodSearch.Hit> hits=plan(q).search((word,ms)->{
+                calls.add(word);
+                Catalog.Page p=new Catalog.Page();
+                p.items.add(item("0","无关条目","2026","动作片"));
+                p.items.add(item("1","哈利·波特与魔法石-预告片","2026","预告片"));
+                if(word.startsWith("哈利·波特")){
+                    p.items.add(item("2","哈利·波特与魔法石","2001","剧情片"));
+                    p.items.add(item("3","哈利·波特与魔法石2026","2026","欧美剧"));
+                    p.items.add(item("4","哈利·波特与魔法石","2026","影视解说"));
+                }
+                return p;
+            },()->true);
+            Collections.sort(hits);
+            assertEquals(4,hits.size());
+            assertEquals(q.endsWith("2001")?"2":"3",hits.get(0).item.id);
+            assertEquals("1",hits.get(2).item.id);
+            assertEquals("4",hits.get(3).item.id);
+            assertTrue(calls.size()<=3);
+        }
+    }
+    @Test public void fallbackDoesNotFlood()throws Exception{
+        List<String> calls=new ArrayList<>();
+        List<VodSearch.Hit> hits=plan("阿尔法计划").search((word,ms)->{
+            calls.add(word);
+            Catalog.Page p=new Catalog.Page();
+            if(word.equals("阿尔")){
+                p.items.add(item("1","阿尔·法 计划","2026","科幻片"));
+                p.items.add(item("2","阿尔卑斯","2019","纪录片"));
+            }
+            return p;
+        },()->true);
+        assertEquals(1,hits.size());
+        assertEquals(2,calls.size());
+        assertTrue(plan("旧搜索").search((w,ms)->{fail();return null;},()->false).isEmpty());
+        assertEquals(1,plan("哈利波特").search((word,ms)->{
+            if(word.contains("·"))throw new java.io.IOException();
+            Catalog.Page p=new Catalog.Page();
+            p.items.add(item("1","哈利波特","2001","剧情片"));return p;
+        },()->true).size());
+    }
+    @Test public void groupedSources()throws Exception{
+        String name="哈利·波特与魔法石";
+        Catalog.Item series=item("1",name+"2026","2026","欧美剧");
+        Catalog.Item alt=item("2",name+"（剧版）","2026","电视剧");
+        assertEquals(VodSearch.identity(series),VodSearch.identity(alt));
+        assertNotEquals(VodSearch.identity(series),VodSearch.identity(item("3",name,"2001","剧情片")));
+        assertNotEquals(VodSearch.identity(series),VodSearch.identity(item("4",name,"2026","剧情片")));
+        assertNotEquals(VodSearch.identity(series),VodSearch.identity(item("5",name+"第二季","2026","欧美剧")));
+        assertNotEquals(VodSearch.identity(item("6",name,"","剧情片")),VodSearch.identity(item("7",name,"","剧情片")));
+        VodSearch.Results results=new VodSearch.Results();
+        VodSearch.Hit a=new VodSearch.Hit(series,1),b=new VodSearch.Hit(alt,0);
+        results.replace(Arrays.asList(a));
+        List<Catalog.Item> previous=results.choices(0);
+        results.replace(Arrays.asList(a,b));
+        assertEquals(1,previous.size());
+        assertEquals(1,results.size());
+        assertEquals(2,results.choices(0).size());
+        assertTrue(results.caption(0).endsWith("2 版本"));
+        assertSame(alt,results.get(0));
+        assertEquals(0,results.locate(series));
+    }
+    @Test public void alternateName()throws Exception{
+        assertEquals(1,plan("海上日出").search((word,budget)->Catalog.parse(
+            "{\"list\":[{\"vod_name\":\"另一译名\",\"vod_id\":3,\"vod_sub\":\"日出 / 海上日出\"}]}",site),()->true).size());
+    }
+}

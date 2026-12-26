@@ -54,7 +54,7 @@ public class PhoneTest {
         JSONArray items=new JSONArray();
         for(int i=0;i<names.length;i++){
             items.put(new JSONObject().put("vod_id",""+(i+1)).put("vod_name",names[i])
-                    .put("vod_content","傍晚的海边，一封信开启了一次重逢。")
+                    .put("vod_sub","影片"+i).put("vod_content","傍晚的海边，一封信开启了一次重逢。")
                     .put("type_name","剧情片").put("vod_remarks","高清")
                     .put("vod_pic",base+"/poster"+i+".jpg").put("vod_play_from","线路一")
                     .put("vod_play_url","第1集$"+base+"/sample.mp4#第2集$"+base+"/sample.mp4"));
@@ -111,7 +111,7 @@ public class PhoneTest {
                 assertEquals(7000,library.record(Library.RECENT,movie).optLong("ms"));
                 find(a.body,"山野").performClick();
             });
-            waitFor(s,a->a.feed!=null&&a.results.size()==6);
+            waitFor(s,a->a.feed!=null&&a.results.size()==1&&a.results.get(0).name.equals("回到山野"));
             s.onActivity(a->{a.onBackPressed();assertEquals(MainActivity.BROWSE,a.tab);a.open(MainActivity.SAVED);assertEquals(2,a.feed.getItemCount());});
         }
     }

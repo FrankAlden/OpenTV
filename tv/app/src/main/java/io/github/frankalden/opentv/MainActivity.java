@@ -34,7 +34,10 @@ public class MainActivity extends Tv {
     List<Catalog.Item> front, channels;
     int channelRequest;
     Runnable refreshChannels;
-    List<Catalog.Item> results=new ArrayList<>();
+    final VodSearch.Results results=new VodSearch.Results();
+    VodSearch.Aliases searchAliases;
+    GridView searchGrid;
+    TextView searchStatus;
     boolean returning;
     int previousItem;
     TextView leadAction;
@@ -292,28 +295,74 @@ public class MainActivity extends Tv {
         }
     }
     void runSearch(String query){
-        generation++;
+        int ticket=++generation;
+        searchGrid=null;
         results.clear();
         content.removeAllViews();
+        try {
+            if(searchAliases==null)searchAliases=new VodSearch.Aliases(new String(
+                    Net.read(getAssets().open("search-aliases.json"),65536),StandardCharsets.UTF_8));
+        } catch(Exception badAssets){searchAliases=new VodSearch.Aliases();}
+        VodSearch plan=new VodSearch(query,searchAliases);
+        if(plan.requests.isEmpty()){status(content,"请输入片名中的文字或数字。");return;}
         TextView pending=status(content,"正在搜索 "+config.sites.size()+" 个影视源…");
         final int[] left={config.sites.size()};
+        // Each callback runs on the UI thread and belongs to only this search generation.
+        LinkedHashMap<String,VodSearch.Hit> hits=new LinkedHashMap<>();
         for(Catalog.Source s:config.sites) {
-            load(()->Catalog.parse(Net.get(Catalog.url(s.url,"ac","detail","wd",query,"pg","1")),s),
-                batch->{results.addAll(batch.items);searchProgress(pending,--left[0],batch.items.size());},
+            load(()->plan.search((word,budget)->Catalog.parse(
+                    Net.query(Catalog.url(s.url,"ac","detail","wd",word,"pg","1"),budget),s),
+                    ()->ticket==generation),
+                batch->{
+                    if(!batch.isEmpty()){
+                        Catalog.Item selected=searchGrid!=null&&searchGrid.hasFocus()?
+                                (Catalog.Item)searchGrid.getSelectedItem():null;
+                        for(VodSearch.Hit hit:batch)hits.put(hit.item.key(),hit);
+                        results.replace(hits.values());
+                        searchProgress(pending,--left[0],batch.size());
+                        if(selected!=null){
+                            int pos=results.locate(selected);
+                            if(pos>=0)searchGrid.setSelection(pos);
+                        }
+                    }else searchProgress(pending,--left[0],0);
+                },
                 ()->searchProgress(pending,--left[0],0));
         }
     }
     void searchProgress(TextView pending,int remaining,int added){
-        if(remaining==0)showResults();
-        else pending.setText("已找到 "+results.size()+" 条结果，还有 "+remaining+" 个影视源…");
+        if(results.isEmpty()){
+            if(remaining==0)showResults();
+            else pending.setText("正在搜索，还有 "+remaining+" 个影视源…");
+            return;
+        }
+        if(searchGrid==null)showResults();
+        else if(added>0)((BaseAdapter)searchGrid.getAdapter()).notifyDataSetChanged();
+        searchStatus.setText(searchLabel(remaining));
+    }
+    String searchLabel(int remaining){
+        return "“"+term+"”   ·   共 "+results.size()+" 条结果"+(remaining>0?"   ·   还有 "+remaining+" 个影视源加载中":"")
+                +(results.hasChoices()?"   ·   长按确认键选源":"");
+    }
+    void chooseSearchSource(int index){
+        List<Catalog.Item> options=results.choices(index);
+        if(options.size()<2){notifyUser("当前只有一个影视源");return;}
+        List<String> names=new ArrayList<>();
+        for(Catalog.Item item:options)names.add(item.site+(item.tag.isEmpty()?"":" · "+item.tag));
+        choose("选择影视源",names,0,i->{
+            Catalog.Item item=options.get(i);
+            int pos=results.locate(item);
+            if(pos>=0)detail(item,pos);
+        });
     }
     void showResults(){
         content.removeAllViews();
         if(results.isEmpty()){status(content,"没有找到相关结果。请更换关键词或检查影视源。");return;}
-        add(content,text("“"+term+"”   ·   共 "+results.size()+" 条结果，海报下方标有来源",15,SOFT,false),MATCH,35);
-        GridView g=posters(results,false,i->detail(results.get(i),i));
-        add(content,g,MATCH,0,1);
-        if(!menu[SEARCH].hasFocus())focusGrid(g,0);
+        searchStatus=text(searchLabel(0),15,SOFT,false);
+        add(content,searchStatus,MATCH,35);
+        searchGrid=posters(results,false,i->detail(results.get(i),i));
+        searchGrid.setOnItemLongClickListener((parent,view,i,id)->{chooseSearchSource(i);return true;});
+        add(content,searchGrid,MATCH,0,1);
+        if(!menu[SEARCH].hasFocus())focusGrid(searchGrid,0);
     }
 
     void live() {

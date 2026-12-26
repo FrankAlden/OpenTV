@@ -27,14 +27,14 @@ public class DanmakuUpgradeTest {
         String current=ctx.getPackageManager().getPackageInfo(ctx.getPackageName(),0).versionName;
         Library db=new Library(ctx);Catalog.Item film=item();
         if(phase.equals("seed")){
-            assertEquals("0.1.4",current);db.importConfig(LOCAL_CONFIG,"");
+            assertEquals("0.1.5",current);db.importConfig(LOCAL_CONFIG,"");
             if(!db.favorite(film))db.toggle(film);
             db.save(film,0,0,174000,600000);db.search(PREFIX+"搜索词",true);
             // Instrumentation may terminate immediately, unlike normal activity stop. A sync
             // marker also flushes the earlier production SharedPreferences.apply() operations.
             assertTrue("fixture persisted",db.prefs.edit().putBoolean("qaUpgradeFixtureWritten",true).commit());
         }else{
-            assertEquals(phase.equals("stored")?"0.1.4":"0.1.5",current);
+            assertEquals(phase.equals("stored")?"0.1.5":"0.1.6",current);
             assertTrue("seed marker survived process/upgrade",db.prefs.getBoolean("qaUpgradeFixtureWritten",false));
         }
         assertEquals(LOCAL_CONFIG,db.config().list);

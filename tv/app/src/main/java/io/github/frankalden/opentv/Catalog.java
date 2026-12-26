@@ -32,13 +32,15 @@ final class Catalog {
     }
 
     static final class Item {
-        final String name, cover, description, tag, id, site, api, type, year;
+        final String name, cover, description, tag, id, site, api, type, year, aliases;
         final List<Line> lines = new ArrayList<>();
         boolean loadingLines;
         Item(JSONObject o, Source s) {
             site=s.name;
             api=s.url;
             name=text(o.optString("vod_name"));
+            String alternate=text(o.optString("vod_sub")+"|"+o.optString("vod_alias")+"|"+o.optString("vod_en"));
+            aliases=alternate.substring(0,Math.min(512,alternate.length()));
             cover=o.optString("vod_pic","");
             id=o.optString("vod_id");
             tag=text(o.optString("vod_remarks"));
@@ -62,7 +64,7 @@ final class Catalog {
             }
         }
         Item(String channel,String group) {
-            year=""; name=channel; type=group; id=channel; api=""; site="电视直播"; cover=""; tag=""; description="";
+            aliases=""; year=""; name=channel; type=group; id=channel; api=""; site="电视直播"; cover=""; tag=""; description="";
         }
         String key() { return api.isEmpty()?"tv|"+name:api+"|"+id; }
         JSONObject meta() {

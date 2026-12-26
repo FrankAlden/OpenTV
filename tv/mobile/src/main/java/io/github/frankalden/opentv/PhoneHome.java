@@ -283,15 +283,18 @@ public final class PhoneHome extends MainActivity {
     @Override void searchProgress(TextView pending,int remaining,int added){
         if(results.isEmpty()){super.searchProgress(pending,remaining,added);return;}
         if(feed==null)showResults();
-        else if(added>0)feed.notifyItemRangeInserted(1+results.size()-added,added);
-        searchTitle.setText("搜索结果 · "+results.size()+(remaining==0?"":"    还有 "+remaining+" 个源加载中"));
+        else if(added>0)feed.notifyDataSetChanged();
+        searchTitle.setText(searchLabel(remaining));
+    }
+    @Override String searchLabel(int remaining){
+        return "搜索结果 · "+results.size()+(remaining>0?"    还有 "+remaining+" 个源加载中":results.hasChoices()?"    长按选源":"");
     }
     @Override void showResults(){
         content.removeAllViews();
         if(results.isEmpty()){status(content,"没有找到相关影片，请检查片源或更换关键词");return;}
-        searchTitle=p.label("搜索结果 · "+results.size(),15);
+        searchTitle=p.label(searchLabel(0),15);
         inset(searchTitle,5,16);
-        showFeed(content,results,searchTitle,i->detail(results.get(i),i),null);
+        showFeed(content,results,searchTitle,i->detail(results.get(i),i),this::chooseSearchSource);
     }
     @Override void live(){
         LinearLayout top=p.toolbar(body,"电视直播",null);
