@@ -35,7 +35,12 @@ public class SearchFlowTest {
                     list+=",{\"vod_id\":\"1\",\"vod_name\":\"哈利·波特与魔法石\",\"vod_year\":\"2001\",\"type_name\":\"剧情片\"}"
                          +",{\"vod_id\":\"2\",\"vod_name\":\"哈利•波特与魔法石-预告片\",\"vod_year\":\"2026\",\"type_name\":\"预告片\"}"
                          +",{\"vod_id\":\"3\",\"vod_name\":\"哈利·波特与魔法石2026\",\"vod_year\":\"2026\",\"type_name\":\"欧美剧\",\"vod_remarks\":\"更新至02集\"}";
-                    if(request.getPath().startsWith("/second"))response.setBodyDelay(500,TimeUnit.MILLISECONDS);
+                    if(request.getPath().startsWith("/second")){
+                        response.setBodyDelay(500,TimeUnit.MILLISECONDS);
+                        list=list.replace("哈利·波特与魔法石2026","哈利波特与魔法石（剧版）[HD国语]")
+                                 .replace("\"vod_year\":\"2026\",\"type_name\":\"欧美剧\"","\"type_name\":\"美剧\"")
+                                 .replace("剧情片","奇幻片");
+                    }
                 }
                 if("旧搜索".equals(q)){
                     slow.set(true);
@@ -77,6 +82,8 @@ public class SearchFlowTest {
                 assertEquals("1",a.results.get(1).id);
                 assertEquals("2",a.results.get(2).id);
                 assertEquals("2026 剧集 · 2 源",a.results.caption(0));
+                assertEquals("2001 电影 · 2 源",a.results.caption(1));
+                assertEquals("2026 预告 · 2 源",a.results.caption(2));
                 assertEquals("B",a.results.choices(0).get(1).site);
                 assertTrue(a.searchLabel(0).contains("长按"));
                 if(a.searchGrid!=null){

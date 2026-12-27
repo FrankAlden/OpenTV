@@ -178,7 +178,7 @@ try {
   upgrade(changes,version);
   applySearch(changes,{sites,aliases:asset("search-aliases.json"),extras:JSON.parse(fs.readFileSync(path.join(root,"examples/public-vod.json"),"utf8"))});
   const openTv = buildArchive(original,changes);
-  expect(sha256(openTv) === "2137aaba835656e42ad4b17f4d2f3f205dac0555f122cfc68d6381ae24941462","Unexpected search archive hash: "+sha256(openTv));
+  expect(sha256(openTv) === "6b2b08517f49c70ec9ec562436ac69f4772faf1c7886274cf53ff97e2df55fbd","Unexpected search archive hash: "+sha256(openTv));
   const executable = NtExecutable.from(fs.readFileSync(path.join(upstream, "TVBox Desktop.exe")));
   const resources = NtExecutableResource.from(executable);
   const iconGroups = Resource.IconGroupEntry.fromEntries(resources.entries);

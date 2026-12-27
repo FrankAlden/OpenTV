@@ -1,6 +1,7 @@
 package io.github.frankalden.opentv;
 
 import org.json.JSONObject;
+import org.json.JSONArray;
 import org.junit.Test;
 import java.nio.file.*;
 import java.util.*;
@@ -78,13 +79,8 @@ public class VodSearchTest {
         String name="哈利·波特与魔法石";
         Catalog.Item series=item("1",name+"2026","2026","欧美剧");
         Catalog.Item alt=item("2",name+"（剧版）","2026","电视剧");
-        assertEquals(VodSearch.identity(series),VodSearch.identity(alt));
-        assertNotEquals(VodSearch.identity(series),VodSearch.identity(item("3",name,"2001","剧情片")));
-        assertNotEquals(VodSearch.identity(series),VodSearch.identity(item("4",name,"2026","剧情片")));
-        assertNotEquals(VodSearch.identity(series),VodSearch.identity(item("5",name+"第二季","2026","欧美剧")));
-        assertNotEquals(VodSearch.identity(item("6",name,"","剧情片")),VodSearch.identity(item("7",name,"","剧情片")));
         VodSearch.Results results=new VodSearch.Results();
-        VodSearch.Hit a=new VodSearch.Hit(series,1),b=new VodSearch.Hit(alt,0);
+        VodSearch.Hit a=new VodSearch.Hit(series,1,dictionary),b=new VodSearch.Hit(alt,0,dictionary);
         results.replace(Arrays.asList(a));
         List<Catalog.Item> previous=results.choices(0);
         results.replace(Arrays.asList(a,b));
@@ -94,6 +90,40 @@ public class VodSearchTest {
         assertTrue(results.caption(0).endsWith("2 版本"));
         assertSame(alt,results.get(0));
         assertEquals(0,results.locate(series));
+    }
+    @Test public void crossPlatformGroups()throws Exception{
+        JSONArray cases=new JSONArray(new String(Files.readAllBytes(Paths.get("src/test/resources/search-groups.json")),java.nio.charset.StandardCharsets.UTF_8));
+        Map<String,Set<String>> expected=new HashMap<>();
+        List<VodSearch.Hit> hits=new ArrayList<>();
+        for(int i=0;i<cases.length();i++){
+            JSONArray row=cases.getJSONArray(i);
+            Catalog.Item v=new Catalog.Item(new JSONObject().put("vod_id",i).put("vod_name",row.getString(1))
+                .put("vod_year",row.getString(2)).put("type_name",row.getString(3)).put("vod_remarks",row.getString(4)),
+                new Catalog.Source("源"+i,"https://example.org/"+i));
+            expected.computeIfAbsent(row.getString(0),k->new TreeSet<>()).add(v.id);
+            hits.add(new VodSearch.Hit(v,0,dictionary));
+        }
+        VodSearch.Results results=new VodSearch.Results();
+        results.replace(hits);
+        for(VodSearch.Hit h:hits){
+            Set<String> actual=new TreeSet<>();
+            for(Catalog.Item v:results.choices(results.locate(h.item)))actual.add(v.id);
+            String group=cases.getJSONArray(Integer.parseInt(h.item.id)).getString(0);
+            assertEquals(group,expected.get(group),actual);
+        }
+    }
+    @Test public void lateRemakeCannotJoinTwoYears()throws Exception{
+        VodSearch.Hit a=new VodSearch.Hit(item("1","归途","2000","剧情片"),0,dictionary);
+        VodSearch.Hit b=new VodSearch.Hit(item("2","归途","","剧情片"),0,dictionary);
+        VodSearch.Hit c=new VodSearch.Hit(item("3","归途","2020","剧情片"),0,dictionary);
+        VodSearch.Results results=new VodSearch.Results();
+        results.replace(Arrays.asList(a,b));
+        assertEquals(1,results.size());
+        List<Catalog.Item> popup=results.choices(0);
+        results.replace(Arrays.asList(c,b,a));
+        assertEquals(3,results.size());
+        assertEquals(2,popup.size());
+        assertSame(b.item,results.get(results.locate(b.item)));
     }
     @Test public void alternateName()throws Exception{
         assertEquals(1,plan("海上日出").search((word,budget)->Catalog.parse(

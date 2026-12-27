@@ -146,4 +146,40 @@ const byTv=render.findSourceGroup(data,{...second,vodName:second.vod_name,vodId:
 assert.deepEqual(Array.from(byTv,x=>x.vod_id),["9","2"]);
 const ordered=render.mergeResults(data,{previousOrder:new Map([[client.identity(movie),0]])});
 assert.equal(ordered.merged[0].vod_year,"2001");
+// Run the same cases as Android against the actual packaged renderer and detail picker.
+const fixtures=JSON.parse(fs.readFileSync(new URL("../tv/app/src/test/resources/search-groups.json",import.meta.url)));
+const batches=fixtures.map(([,name,year,type,tag],i)=>({list:[film(i,name,year,type,tag,"site-"+i)]}));
+const options={keyword:"测试",filterCommentary:false};
+const expected=new Map();
+for (const [i,[group]] of fixtures.entries()) {
+  if(!expected.has(group)) expected.set(group,[]);
+  expected.get(group).push(String(i));
+}
+const ids=rows=>Array.from(rows,v=>String(v.vod_id)).sort();
+for(const input of [batches,[...batches].reverse()]) {
+  const cards=render.mergeResults(input,options).merged;
+  assert.equal(cards.length,expected.size);
+  for(const card of cards) {
+    const group=fixtures[card.vod_id][0], want=expected.get(group).sort();
+    assert.deepEqual(ids([card,...card.alternatives]),want,group);
+    assert.equal(card.allSiteKeys.length,want.length);
+    for(const item of [card,...card.alternatives]) {
+      const current={siteKey:item.siteKey,vodId:Number(item.vod_id),vodName:"详情页异名"};
+      const sources=render.findSourceGroup(input,current,new Map(),false);
+      assert.deepEqual(ids(sources),want,group);
+      assert.equal(sources[0].vod_id,item.vod_id);
+    }
+  }
+}
+const remake=[film(1,"归途",2000,"剧情片"),film(2,"归途","","剧情片","HD","b"),film(3,"归途",2020,"剧情片","HD","c")];
+assert.equal(render.mergeResults([{list:remake.slice(0,2)}],options).merged.length,1);
+assert.equal(render.mergeResults([{list:remake}],options).merged.length,3);
+assert.equal(render.mergeResults([{list:remake.slice(0,2)}],{}).merged.length,2);
+const duplicate={...remake[0],vod_id:"4",vod_remarks:"TC"};
+const sameSite=render.mergeResults([{list:[duplicate,...remake.slice(0,2)]}],options).merged;
+assert.equal(sameSite.length,1);
+assert.deepEqual(ids([sameSite[0],...sameSite[0].alternatives]),["1","2"]);
+const missing=render.findSourceGroup([{list:remake.slice(0,1)}],{siteKey:"else",vodName:"归途",vodId:"5",type_name:"剧情片"},new Map());
+assert.deepEqual(Array.from(missing,v=>v.vod_id),["5","1"]);
+console.log("PASS",fixtures.length,"shared rows,",expected.size,"groups, reverse arrival, delayed remakes, duplicates and source lists.");
 console.log("PASS Windows packaged search, grouping, year, type, aliases, source selection, 8 defaults, stock migration and custom source protection.");

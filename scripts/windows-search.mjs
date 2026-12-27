@@ -12,8 +12,10 @@ export function createTitleSearch(groups) {
     return longest ? aliases.get(longest)+s.slice(longest.length) : "";
   }
   function kind(s) {
-    if (/剧版|电视剧|连续剧|剧集|欧美剧|日剧|韩剧|国产剧|港台剧|美剧|海外剧|台剧|港剧|英剧|内地剧|泰剧|更新至.*集|第\d+集/.test(s)) return "剧集";
-    if (/电影|剧情片|喜剧片|科幻片|动作片|恐怖片|爱情片|奇幻片|动画片|战争片|悬疑片|犯罪片/.test(s)) return "电影";
+    if (/纪录片|记录片/.test(s)) return "纪录片";
+    if (s.includes("短剧")) return "短剧";
+    if (/剧版|电视剧|连续剧|剧集|欧美剧|日本?剧|韩国?剧|日韩剧|国产剧|港台剧|美剧|海外剧|台湾?剧|香港剧|港剧|英剧|内地剧|大陆剧|泰国?剧|更新至.*集|第\d+集/.test(s)) return "剧集";
+    if (/电影|剧情片|喜剧片|科幻片|动作片|恐怖片|爱情片|奇幻片|动画片|战争片|悬疑片|犯罪片|冒险片|惊悚片|武侠片|灾难片|家庭片|历史片|传记片|古装片/.test(s)) return "电影";
     if (/动漫|动画|番剧/.test(s)) return "动漫";
     if (/综艺/.test(s)) return "综艺";
     return "";
@@ -25,25 +27,102 @@ export function createTitleSearch(groups) {
     return 0;
   }
   function metadata(v) {
-    const year=clean(v.vod_year).match(/^((?:18|19|20)\d{2})(?:年|(?:[-/.]\d{1,2}){1,2})?$/)?.[1] || "";
+    const year=clean(v.vod_year).match(/^((?:18|19|20)\d{2})(?:年|(?:[-/.]\d{1,2}){1,2})?$/)?.[1] ||
+      clean(v.vod_name).match(/.[(\[【]\s*((?:18|19|20)\d{2})年?\s*[)\]】]$/)?.[1] || "";
     const text=[v.type_name,v.vod_name,v.vod_remarks].filter(Boolean).join(" ");
-    const type=kind(v.type_name || "") || kind(text) || v.type_name || "";
+    const category=clean(v.type_name);
+    let type=kind(category);
+    if (type==="动漫" || category==="动画片") {
+      if (/\d+\s*集|连载|第[一二三四五六七八九十\d]+季/.test(text)) type="动漫";
+      else if (/^(?:更新至)?(?:正片|高清|超清|蓝光|HD|BD|4K|1080P|2160P)/i.test(v.vod_remarks) || v.vod_name?.includes("剧场版")) type="电影";
+    }
+    if (!type) {
+      if (v.vod_name?.includes("剧版")) type="剧集";
+      else if (v.vod_name?.includes("电影版")) type="电影";
+      else type=kind(v.vod_remarks || "") || (/^(?:未知|其他|其它|未分类|暂无|其他片|综合|null|0|-)$/i.test(category)?"":category);
+    }
     const q=quality(text,v.vod_remarks);
     return {year,type,q};
   }
   function label(v) {
-    const {year,type,q}=metadata(v);
+    let {year,type,q}=metadata(v);
+    for (const other of v.alternatives || []) {
+      if (year && type) break;
+      const info=metadata(other);
+      year ||= info.year;
+      type ||= info.type;
+    }
     return [year,q===3?"解说":q===2?"预告":type,v.vod_remarks].filter(Boolean).join(" · ");
   }
   function identity(v) {
     const {year,type,q}=metadata(v);
-    // An unknown year is not a wildcard. Keep seasons, part numbers and edited cuts.
+    // Browse pagination needs a stable key independent of other pages.
     if (!year || !type) return JSON.stringify(["id",v.siteKey,String(v.vod_id ?? v.vodId)]);
     let name=key(v.vod_name).replace(/(?:高清版?|超清|蓝光|完整版?|全集|全\d+集|国语版?|粤语版?|普通话版?|中字|双语|hd|bd|4k|1080p|720p|2160p)$/i,"");
     if (year && name.length>4 && name.endsWith(year)) name=name.slice(0,-4);
     if (type==="剧集") name=name.replace(/(?:电视剧版|剧版)$/,"");
     if (type==="电影") name=name.replace(/电影版$/,"");
     return name ? JSON.stringify([name,year,type,q>=2?q:0]) : "";
+  }
+  const cut=/(?:高清版?|超清版?|蓝光版?|完整版|全集|全\d+集|国粤双语版?|国粤语版?|国语版?|粤语版?|普通话版?|中文版|英语版|日语版|原声版|原版配音|国配|中英双字|中文字幕|中字|双语版?|hd|bd|4k版?|1080p|720p|2160p)$/;
+  function season(name) {
+    const match=name.match(/第([一二三四五六七八九十]{1,3}|\d{1,2})季$|s(\d{1,2})$/);
+    if (!match?.index || (match[2] && /[a-z]/.test(name[match.index-1]))) return name;
+    const n=match[1] || match[2], digits="零一二三四五六七八九";
+    let number=Number(n);
+    if (!Number.isFinite(number)) {
+      const tens=n.indexOf("十");
+      if ((tens<0 && n.length!==1) || tens>1 || n.length>tens+2) return name;
+      const hi=tens<0?0:tens===0?1:digits.indexOf(n[0]);
+      number=hi*10+(n.endsWith("十")?0:digits.indexOf(n.at(-1)));
+    }
+    return name.slice(0,match.index)+"第"+number+"季";
+  }
+  function titleKey(v,{type,year,q}) {
+    let name=key(v.vod_name);
+    for (let i=0;i<6 && name;i++) {
+      let shorter=name.replace(cut,"");
+      if (year && shorter.endsWith(year+"年")) shorter=shorter.slice(0,-1);
+      if (year && shorter.length>4 && shorter.endsWith(year)) {
+        shorter=shorter.slice(0,-4);
+        year="";
+      }
+      if (type==="剧集") shorter=shorter.replace(/(?:电视剧版|剧版)$/,"");
+      if (type==="电影") shorter=shorter.replace(/电影版$/,"");
+      if (!shorter || shorter===name) break;
+      name=shorter;
+    }
+    if (!name) return JSON.stringify(["id",v.siteKey,String(v.vod_id ?? v.vodId)]);
+    name=season(name);
+    const number=name.match(/\d+$/)?.[0];
+    const base=number && aliases.get(name.slice(0,-number.length));
+    if (aliases.has(name)) name=key(aliases.get(name));
+    else if (base) name=key(base)+number;
+    return JSON.stringify([name,q>=2?q:0]);
+  }
+  // Resolve absent fields only from unambiguous evidence for this title, using
+  // the original rows so a missing year cannot join two different remakes.
+  function groupKeys(items) {
+    const titles=new Map(), rows=new Map();
+    function record(values,field,value) {
+      if (value) values.set(field,values.has(field) && values.get(field)!==value ? "" : value);
+    }
+    for (const v of items) {
+      const info=metadata(v), title=titleKey(v,info), {year,type}=info;
+      if (!titles.has(title)) titles.set(title,{years:new Map(),types:new Map()});
+      const {years,types}=titles.get(title);
+      record(years,"",year);
+      record(types,"",type);
+      if (type) record(years,type,year);
+      if (year) record(types,year,type);
+      rows.set(v,{title,year,type});
+    }
+    for (const [v,{title,year,type}] of rows) {
+      const {years,types}=titles.get(title);
+      rows.set(v,JSON.stringify([title,year || (years.get(type) ?? years.get("") ?? ""),
+        type || (types.get(year) ?? types.get("") ?? "")]));
+    }
+    return rows;
   }
   function plan(input) {
     const raw=String(input??"").trim(), simple=key(raw);
@@ -100,7 +179,7 @@ export function createTitleSearch(groups) {
     return [...hits.values()].sort((a,b)=>a.score-b.score || metadata(b.item).year.localeCompare(metadata(a.item).year))
       .slice(0,limit).map(h=>h.item);
   }
-  return {plan,query,identity,metadata,label};
+  return {plan,query,identity,groupKeys,metadata,label};
 }
 
 // Only project known, unmodified bundled files onto the current presets. A custom URL,
@@ -168,9 +247,14 @@ export function applySearch(changes,{sites,aliases,extras}) {
   ].join('\n'));
   m('return parseConfig(json, { sourceId: source.id,','return parseConfig(openTvStock(json,source), { sourceId: source.id,');
 
-  // Apply the exact same identity to cards, pagination, details and player source lists.
+  // Resolve a search using the entire currently visible batch. Keep the browse key
+  // independent of the loaded pages so pagination cannot move existing cards.
   region(renderer,'function matchRank(name, keyword) {','function collapseBySite(list) {',helper);
-  r('const key = normalizeName(name);','const key = openTvTitles.identity(vod);');
+  r('  const { keyword = "", filterCommentary = true } = options;',[
+    '  const { keyword = "", filterCommentary = true } = options;',
+    '  const keys=keyword ? openTvTitles.groupKeys(searchRows(results,filterCommentary)) : null;'
+  ].join('\n'));
+  r('const key = normalizeName(name);','const key = keys ? keys.get(vod) : openTvTitles.identity(vod);');
   r('const k = normalizeName(v.vod_name);','const k = openTvTitles.identity(v);',2);
   r('previous.get(normalizeName(a2.vod_name))','previous.get(openTvTitles.identity(a2))');
   r('previous.get(normalizeName(b2.vod_name))','previous.get(openTvTitles.identity(b2))');
@@ -195,8 +279,24 @@ export function applySearch(changes,{sites,aliases,extras}) {
     '      if(a.year!==b.year)return b.year.localeCompare(a.year);',
     '    }',''
   ].join('\n'));
-  r('const target = normalizeName(current.vodName);','const target = openTvTitles.identity(current);');
-  r('if (normalizeName(vod.vod_name) !== target) continue;', 'if (openTvTitles.identity(vod) !== target) continue;');
+  region(renderer,'  const target = normalizeName(current.vodName);','    out.unshift({\n      vod_id: current.vodId,',[
+    '  const rows=searchRows(results,filterCommentary);',
+    '  const selected=rows.find(v=>v.siteKey===current.siteKey && String(v.vod_id)===String(current.vodId));',
+    '  const anchor=selected || {...current,vod_name:current.vodName};',
+    '  const keys=openTvTitles.groupKeys(selected ? rows : [...rows,anchor]);',
+    '  const target=keys.get(anchor);',
+    '  const others=rows.filter(v=>v.siteKey!==current.siteKey && keys.get(v)===target);',
+    '  const out=collapseBySite(others);',
+    '  if(selected)out.unshift(selected);',
+    '  else {',''
+  ].join('\n'));
+  r('function collapseBySite(list) {',[
+    'function searchRows(results,filterCommentary){',
+    '  return results.flatMap(r=>r.list).filter(v=>v.vod_name?.trim() &&',
+    '    !(filterCommentary && isCommentary(v.vod_name,v.type_name)));',
+    '}',
+    'function collapseBySite(list) {'
+  ].join('\n'));
   r('{ siteKey, vodId, vodName: detail.vod_name }','{ ...detail, siteKey, vodId, vodName: detail.vod_name }',2);
   r('const altCount = vod.allSiteKeys?.length ?? 1;','const altCount = vod.allSiteKeys?.length ?? 1;\n  const caption = vod.allSiteKeys ? openTvTitles.label(vod) : vod.vod_remarks;');
   r('vod.vod_remarks ? /* @__PURE__ */ jsxRuntimeExports.jsx("span", { className: "vod-card-remarks", children: vod.vod_remarks })',

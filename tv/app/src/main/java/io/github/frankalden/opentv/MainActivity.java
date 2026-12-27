@@ -347,7 +347,11 @@ public class MainActivity extends Tv {
         List<Catalog.Item> options=results.choices(index);
         if(options.size()<2){notifyUser("当前只有一个影视源");return;}
         List<String> names=new ArrayList<>();
-        for(Catalog.Item item:options)names.add(item.site+(item.tag.isEmpty()?"":" · "+item.tag));
+        String first=options.get(0).name;
+        for(Catalog.Item item:options){
+            String edition=item.name.equals(first)?"":" · "+item.name;
+            names.add(item.site+(item.tag.isEmpty()?"":" · "+item.tag)+edition);
+        }
         choose("选择影视源",names,0,i->{
             Catalog.Item item=options.get(i);
             int pos=results.locate(item);
@@ -486,7 +490,8 @@ public class MainActivity extends Tv {
     void settings() {
         LinearLayout h=bar();
         heading(h,"配置源");
-        add(h,text("OpenTV 电视版   v"+BuildConfig.VERSION_NAME,15,MINT,true),WRAP,36);
+        String runtime=android.os.Process.is64Bit()?"64 位":"32 位";
+        add(h,text("OpenTV 电视版   v"+BuildConfig.VERSION_NAME+"   ·   当前运行 "+runtime,15,MINT,true),WRAP,36);
         action(h,"检查更新",()->ReleaseUpdate.check(this,true));
         boolean user=library.prefs.getBoolean("custom",false);
         String info=(user?"自定义配置":"公开配置")+"     "+config.sites.size()+" 个影视源    ·    "+

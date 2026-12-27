@@ -14,15 +14,23 @@ final class VodSearch {
     private static final Pattern TRAILER=Pattern.compile("预告|先导片|预告片|花絮|片花|特辑|trailer|teaser",Pattern.CASE_INSENSITIVE);
     private static final Pattern REVIEW=Pattern.compile("解说|速看|盘点|混剪|拆解|影评|剧情介绍|一口气看完|分钟看完");
     private static final Pattern ROUGH=Pattern.compile("抢先版|枪版|^(?:TC|TS|CAM)(?:\\b|中字|国语|版)",Pattern.CASE_INSENSITIVE);
-    private static final Pattern DRAMA=Pattern.compile("剧版|电视剧|连续剧|剧集|欧美剧|日剧|韩剧|国产剧|港台剧|美剧|海外剧|台剧|港剧|英剧|内地剧|泰剧|更新至.*集|第\\d+集");
-    private static final Pattern FILM=Pattern.compile("电影|剧情片|喜剧片|科幻片|动作片|恐怖片|爱情片|奇幻片|动画片|战争片|悬疑片|犯罪片");
+    private static final Pattern DRAMA=Pattern.compile("剧版|电视剧|连续剧|剧集|欧美剧|日本?剧|韩国?剧|日韩剧|国产剧|港台剧|美剧|海外剧|台湾?剧|香港剧|港剧|英剧|内地剧|大陆剧|泰国?剧|更新至.*集|第\\d+集");
+    private static final Pattern FILM=Pattern.compile("电影|剧情片|喜剧片|科幻片|动作片|恐怖片|爱情片|奇幻片|动画片|战争片|悬疑片|犯罪片|冒险片|惊悚片|武侠片|灾难片|家庭片|历史片|传记片|古装片");
+    private static final Pattern FEATURE=Pattern.compile("^(?:更新至)?(?:正片|高清|超清|蓝光|HD|BD|4K|1080P|2160P)",Pattern.CASE_INSENSITIVE);
+    private static final Pattern EPISODES=Pattern.compile("\\d+\\s*集|连载|第[一二三四五六七八九十\\d]+季");
+    private static final Pattern UNKNOWN=Pattern.compile("未知|其他|其它|未分类|暂无|其他片|综合|null|0|-",Pattern.CASE_INSENSITIVE);
     private static final Pattern ALIAS_SPLIT=Pattern.compile("[/|,，、;；]+");
-    private static final Pattern CUT=Pattern.compile("(?:高清版?|超清|蓝光|完整版?|全集|全\\d+集|国语版?|粤语版?|普通话版?|中字|双语|hd|bd|4k|1080p|720p|2160p)$");
+    private static final Pattern CUT=Pattern.compile("(?:高清版?|超清版?|蓝光版?|完整版|全集|全\\d+集|国粤双语版?|国粤语版?|国语版?|粤语版?|普通话版?|中文版|英语版|日语版|原声版|原版配音|国配|中英双字|中文字幕|中字|双语版?|hd|bd|4k版?|1080p|720p|2160p)$");
+    private static final Pattern BRACKET_YEAR=Pattern.compile("[(\\[【]\\s*((?:18|19|20)\\d{2})年?\\s*[)\\]】]$");
+    private static final Pattern SEASON=Pattern.compile("第([一二三四五六七八九十]{1,3}|\\d{1,2})季$|s(\\d{1,2})$");
+    private static final Pattern NUMBER=Pattern.compile("\\d+$");
     private static final Pattern SERIES_SUFFIX=Pattern.compile("(?:电视剧版|剧版)$");
     private static final Pattern MOVIE_SUFFIX=Pattern.compile("电影版$");
     private static String clean(String s) { return Normalizer.normalize(s,Normalizer.Form.NFKC).trim(); }
     static String key(String s){return PUNCT.matcher(clean(s)).replaceAll("").toLowerCase(Locale.ROOT);}
     static String kind(String text){
+        if(text.contains("纪录片")||text.contains("记录片"))return "纪录片";
+        if(text.contains("短剧"))return "短剧";
         if(DRAMA.matcher(text).find())return "剧集";
         if(FILM.matcher(text).find())return "电影";
         if(text.contains("动漫")||text.contains("动画")||text.contains("番剧"))return "动漫";
@@ -31,8 +39,16 @@ final class VodSearch {
     }
     private static String typeOf(Catalog.Item item){
         String type=kind(item.type);
-        if(type.isEmpty())type=kind(item.name+" "+item.tag);
-        return type.isEmpty()?item.type:type;
+        if(type.equals("动漫")||item.type.equals("动画片")){
+            if(EPISODES.matcher(item.tag+" "+item.name).find())return "动漫";
+            if(FEATURE.matcher(item.tag).find()||item.name.contains("剧场版"))return "电影";
+        }
+        if(type.isEmpty()){
+            if(item.name.contains("剧版"))return "剧集";
+            if(item.name.contains("电影版"))return "电影";
+            type=kind(item.tag);
+        }
+        return type.isEmpty()&&!UNKNOWN.matcher(item.type).matches()?item.type:type;
     }
     static int quality(String text,String tag){
         if(REVIEW.matcher(text).find())return 3;
@@ -40,15 +56,74 @@ final class VodSearch {
         if(ROUGH.matcher(tag).find())return 1;
         return 0;
     }
-    static String identity(Catalog.Item item){
-        String type=typeOf(item);
-        String name=CUT.matcher(key(item.name)).replaceFirst("");
-        if(item.year.isEmpty()||type.isEmpty()||name.isEmpty())return "id|"+item.key();
-        if(name.length()>4&&name.endsWith(item.year))name=name.substring(0,name.length()-4);
-        if(type.equals("剧集"))name=SERIES_SUFFIX.matcher(name).replaceFirst("");
-        if(type.equals("电影"))name=MOVIE_SUFFIX.matcher(name).replaceFirst("");
+    private static String season(String name){
+        Matcher m=SEASON.matcher(name);
+        if(!m.find()||m.start()==0)return name;
+        String n=m.group(1);
+        if(n==null){
+            char before=name.charAt(m.start()-1);
+            if(before>='a'&&before<='z')return name;
+            n=m.group(2);
+        }
+        if(Character.isDigit(n.charAt(0)))n=Integer.toString(Integer.parseInt(n));
+        else{
+            String digits="零一二三四五六七八九";
+            int tens=n.indexOf('十');
+            if(tens<0&&n.length()!=1||tens>1||n.length()>tens+2)return name;
+            int hi=tens<0?0:tens==0?1:digits.indexOf(n.charAt(0));
+            n=Integer.toString(hi*10+(n.endsWith("十")?0:digits.indexOf(n.charAt(n.length()-1))));
+        }
+        return name.substring(0,m.start())+"第"+n+"季";
+    }
+    private static String searchYear(Catalog.Item item){
+        if(!item.year.isEmpty())return item.year;
+        Matcher m=BRACKET_YEAR.matcher(clean(item.name));
+        return m.find()&&m.start()>0?m.group(1):"";
+    }
+    private static String titleKey(Catalog.Item item,String type,String year,Aliases aliases){
+        String name=key(item.name);
+        for(int i=0;i<6&&!name.isEmpty();i++){
+            String shorter=CUT.matcher(name).replaceFirst("");
+            if(!year.isEmpty()&&shorter.endsWith(year+"年"))shorter=shorter.substring(0,shorter.length()-1);
+            if(!year.isEmpty()&&shorter.length()>4&&shorter.endsWith(year)){
+                shorter=shorter.substring(0,shorter.length()-4);year="";
+            }
+            if(type.equals("剧集"))shorter=SERIES_SUFFIX.matcher(shorter).replaceFirst("");
+            if(type.equals("电影"))shorter=MOVIE_SUFFIX.matcher(shorter).replaceFirst("");
+            if(shorter.isEmpty()||shorter.equals(name))break;
+            name=shorter;
+        }
+        if(name.isEmpty())return "id|"+item.key();
+        name=season(name);
+        name=aliases.title(name);
         int q=quality(item.type+" "+item.name+" "+item.tag,item.tag);
-        return "title|"+name+"|"+item.year+"|"+type+"|"+(q>=2?q:0);
+        return "title|"+name+"|"+(q>=2?q:0);
+    }
+
+    // Record all known editions before filling gaps. A late remake can make an earlier
+    // match ambiguous. Never use an inferred value as evidence for another result.
+    private static final class Editions {
+        final Map<String,String> years=new HashMap<>(),types=new HashMap<>();
+        private static void record(Map<String,String> values,String key,String value){
+            if(value.isEmpty())return;
+            String old=values.get(key);
+            values.put(key,old==null||old.equals(value)?value:"");
+        }
+        void add(Hit h){
+            record(years,"",h.year);record(types,"",h.type);
+            if(!h.type.isEmpty())record(years,h.type,h.year);
+            if(!h.year.isEmpty())record(types,h.year,h.type);
+        }
+        private static String unique(Map<String,String> values,String key){
+            String value=values.get(key);
+            if(value==null)value=values.get("");
+            return value==null?"":value;
+        }
+        String identify(Hit h){
+            String year=h.year.isEmpty()?unique(years,h.type):h.year;
+            String type=h.type.isEmpty()?unique(types,h.year):h.type;
+            return h.title+"|"+year+"|"+type;
+        }
     }
     /** Adapter view of the best matches. A source picker keeps its own snapshot during late replies. */
     static final class Results extends AbstractList<Catalog.Item> {
@@ -62,13 +137,20 @@ final class VodSearch {
         void replace(Collection<Hit> hits){
             List<Hit> sorted=new ArrayList<>(hits);
             Collections.sort(sorted);
-            Map<String,List<Catalog.Item>> byTitle=new LinkedHashMap<>();
+            Map<String,Editions> titles=new HashMap<>();
+            for(Hit hit:sorted){
+                Editions editions=titles.get(hit.title);
+                if(editions==null)titles.put(hit.title,editions=new Editions());
+                editions.add(hit);
+            }
+            Map<String,List<Catalog.Item>> byTitle=new HashMap<>();
             clear();
             for(Hit hit:sorted){
-                List<Catalog.Item> group=byTitle.get(hit.identity);
+                String id=titles.get(hit.title).identify(hit);
+                List<Catalog.Item> group=byTitle.get(id);
                 if(group==null){
                     group=new ArrayList<>();
-                    byTitle.put(hit.identity,group);
+                    byTitle.put(id,group);
                     groups.add(group);
                 }else multiple=true;
                 group.add(hit.item);
@@ -80,17 +162,21 @@ final class VodSearch {
         }
         String caption(int index){
             Catalog.Item item=get(index);
-            String label=typeOf(item);
+            String label=typeOf(item),year=searchYear(item);
             int q=quality(item.type+" "+item.name+" "+item.tag,item.tag);
             if(q>=2)label=q==3?"解说":"预告";
             List<Catalog.Item> group=groups.get(index);
             String source=item.site;
             if(group.size()>1){
                 Set<String> sites=new HashSet<>();
-                for(Catalog.Item option:group)sites.add(option.api);
+                for(Catalog.Item option:group){
+                    sites.add(option.api);
+                    if(year.isEmpty())year=searchYear(option);
+                    if(label.isEmpty())label=typeOf(option);
+                }
                 source=sites.size()>1?sites.size()+" 源":group.size()+" 版本";
             }
-            return (item.year.isEmpty()?"":item.year+" ")+(label.isEmpty()?"":label+" · ")+source;
+            return (year.isEmpty()?"":year+" ")+(label.isEmpty()?"":label+" · ")+source;
         }
     }
     static final class Aliases {
@@ -108,13 +194,24 @@ final class VodSearch {
             for(String name:names.keySet())if(name.length()>best.length()&&base.startsWith(name))best=name;
             return best.isEmpty()?"":names.get(best)+base.substring(best.length());
         }
+        // Unlike query expansion, a partial franchise prefix is not proof of identity.
+        String title(String name){
+            String exact=names.get(name);
+            if(exact!=null)return key(exact);
+            Matcher suffix=NUMBER.matcher(name);
+            if(!suffix.find())return name;
+            String base=names.get(name.substring(0,suffix.start()));
+            return base==null?name:key(base)+suffix.group();
+        }
     }
+    private final Aliases aliases;
     final List<String> requests=new ArrayList<>();
     final Set<String> needles=new LinkedHashSet<>();
     final String year,format,canonical;
     final int desired;
     final boolean rewrite;
     VodSearch(String input,Aliases dict){
+        aliases=dict;
         String raw=input.trim();
         String simple=key(raw);
         // Only treat a trailing year as a hint when a title remains. "2012" is a title.
@@ -167,16 +264,19 @@ final class VodSearch {
         int quality=quality(text,v.tag);
         if(desired>=2)quality=quality==desired?0:4;
         int hint=(!year.isEmpty()&&!year.equals(v.year)?2:0)+(!format.isEmpty()&&!format.equals(typeOf(v))?1:0);
-        return new Hit(v,quality*100+hint*10+match);
+        return new Hit(v,quality*100+hint*10+match,aliases);
     }
     static final class Hit implements Comparable<Hit> {
         final Catalog.Item item;
         final int rank;
-        final String identity;
-        Hit(Catalog.Item item,int rank){this.item=item;this.rank=rank;this.identity=identity(item);}
+        final String title,type,year;
+        Hit(Catalog.Item item,int rank,Aliases aliases){
+            this.item=item;this.rank=rank;type=typeOf(item);year=searchYear(item);
+            title=titleKey(item,type,year,aliases);
+        }
         public int compareTo(Hit other){
             int c=Integer.compare(rank,other.rank);
-            if(c==0)c=other.item.year.compareTo(item.year);
+            if(c==0)c=other.year.compareTo(year);
             if(c==0)c=item.name.compareTo(other.item.name);
             if(c==0)c=item.key().compareTo(other.item.key());
             return c;

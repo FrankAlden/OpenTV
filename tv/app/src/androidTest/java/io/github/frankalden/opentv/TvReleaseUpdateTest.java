@@ -20,7 +20,12 @@ public class TvReleaseUpdateTest {
     static boolean visible(String text){
         AtomicBoolean hit=new AtomicBoolean();
         InstrumentationRegistry.getInstrumentation().runOnMainSync(()->{
-            for(View v:WindowInspector.getGlobalWindowViews())if(find(v,text)!=null)hit.set(true);
+            // A dialog can already have a view tree while the previous window is
+            // still receiving remote keys. Wait for the target window to own focus.
+            for(View v:WindowInspector.getGlobalWindowViews()){
+                TextView t=find(v,text);
+                if(t!=null&&t.isShown()&&t.hasWindowFocus())hit.set(true);
+            }
         });
         return hit.get();
     }
@@ -42,9 +47,10 @@ public class TvReleaseUpdateTest {
             ReleaseUpdate.feed=()->{calls.incrementAndGet();return json;};
             try(ActivityScenario<MainActivity> sc=ActivityScenario.launch(MainActivity.class)){
                 shown("发现新版本 9.0.0");assertTrue(visible("本地合成说明"));assertTrue(visible("不能覆盖"));assertFalse(visible("下载并更新"));
-                key(KeyEvent.KEYCODE_BACK);for(int i=0;i<50&&visible("发现新版本");i++)SystemClock.sleep(50);
+                key(KeyEvent.KEYCODE_BACK);shown("设置");
                 sc.onActivity(a->{assertFalse(a.isFinishing());assertTrue(a.menu[MainActivity.SETTINGS].requestFocus());});
                 key(KeyEvent.KEYCODE_DPAD_CENTER);shown("检查更新");
+                shown(android.os.Process.is64Bit()?"当前运行 64 位":"当前运行 32 位");
                 sc.onActivity(a->assertTrue(find(a.body,"检查更新").requestFocus()));
                 key(KeyEvent.KEYCODE_DPAD_CENTER);shown("发现新版本 9.0.0");key(KeyEvent.KEYCODE_BACK);
                 assertEquals("保留",lib.prefs.getString("updateProof",""));assertEquals(2,calls.get());

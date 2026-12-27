@@ -10,8 +10,8 @@ android {
         buildConfigField 'String', 'DEVICE_TYPE', '"Android TV"'
         minSdk 23
         targetSdk 35
-        versionCode 7
-        versionName '0.1.6'
+        versionCode 8
+        versionName '0.1.7'
         testInstrumentationRunner 'io.github.frankalden.opentv.UpdateOfflineRunner'
     }
     sourceSets.androidTest.java.srcDir '../sharedTest/java'
@@ -28,6 +28,32 @@ android {
         }
     }
 }
+// The TV updater installs one APK on both 32- and 64-bit boxes. Check the actual
+// package so a future native dependency cannot silently drop ARMv7 support.
+androidComponents.onVariants(androidComponents.selector().all()) { variant ->
+    def variantName = variant.name.capitalize()
+    def apkDir = variant.artifacts.get(com.android.build.api.artifact.SingleArtifact.APK.INSTANCE)
+    def verify = tasks.register("verify${variantName}TvApk") {
+        group = 'verification'
+        inputs.dir(apkDir)
+        doLast {
+            def files = apkDir.get().asFile.listFiles().findAll { it.name.endsWith('.apk') }
+            if (files.size() != 1) throw new GradleException("Expected one universal TV APK, found ${files.size()}")
+            new java.util.zip.ZipFile(files.first()).withCloseable { zip ->
+                def paths = zip.entries().collect { it.name }.findAll { it.startsWith('lib/') && it.endsWith('.so') }
+                def libraries = paths.collect { it.split('/', 3).last() }.toSet()
+                for (def abi : ['armeabi-v7a', 'arm64-v8a']) {
+                    for (def lib : libraries) {
+                        if (!zip.getEntry("lib/${abi}/${lib}")) throw new GradleException("TV APK missing ${lib} for ${abi}")
+                    }
+                }
+                logger.lifecycle("TV APK ${files.first().name}: ARM 32/64 compatible, ${libraries.size()} native libraries")
+            }
+        }
+    }
+    tasks.matching { it.name == "assemble${variantName}" }.configureEach { dependsOn(verify) }
+}
+
 dependencies {
     implementation 'androidx.core:core:1.8.0'
     implementation 'androidx.collection:collection:1.2.0'

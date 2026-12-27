@@ -119,8 +119,11 @@ public class PhoneTest {
         library.importConfig("{\"sites\":[{\"name\":\"A\",\"api\":\""+base+"/vod1\"},{\"name\":\"B\",\"api\":\""+base+"/vod2\"}]}","");
         try(ActivityScenario<PhoneHome> s=ActivityScenario.launch(PhoneHome.class)){
             s.onActivity(a->{a.open(MainActivity.SEARCH);a.term="影片";a.runSearch(a.term);});
-            waitFor(s,a->a.results.size()==12 && a.feed!=null && a.feed.getItemCount()==13);
-            s.onActivity(a->assertEquals("搜索结果 · 12",a.searchTitle.getText().toString()));
+            waitFor(s,a->a.results.size()==6 && a.results.hasChoices() && a.feed!=null && a.feed.getItemCount()==7);
+            s.onActivity(a->{
+                assertEquals("搜索结果 · 6    长按选源",a.searchTitle.getText().toString());
+                for(int i=0;i<6;i++)assertEquals(2,a.results.choices(i).size());
+            });
         }
     }
     @Test public void liveFilter() throws Exception {
