@@ -4,7 +4,7 @@
 
 用电视遥控器找电影、选集追剧、看直播。**32 位和 64 位安卓电视共用同一个 APK**，不用先查处理器型号。适用于运行 Android 6.0 或更新系统、允许安装 APK 的 Android TV、Google TV 和安卓电视盒子。
 
-[直接下载 v0.1.7 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.7/OpenTV-TV-v0.1.7.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.7/OpenTV-TV-v0.1.7.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.7) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
+[直接下载 v0.1.8 APK](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.8/OpenTV-TV-v0.1.8.apk) · [校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.8/OpenTV-TV-v0.1.8.apk.sha256) · [版本说明](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.8) · [官网安装指南](https://frankalden.github.io/OpenTV/#tv-guide)
 
 在电视浏览器中下载 APK，或用电脑将 APK 复制到 U 盘，插到电视上，用文件管理器打开并按系统提示安装。安装后在应用列表中打开 **OpenTV**。不适用于三星 Tizen、LG webOS、Apple tvOS 或禁止安装第三方 APK 的机型。
 
@@ -40,7 +40,9 @@
 
 ## 本地构建和测试
 
-v0.1.7 会合并标有不同清晰度、配音或已知别名的同一作品，保留不同年份、不同季和上下部。打开「设置」可查看当前应用以 32 位还是 64 位运行。搜索会按需向每个站点发出最多三次请求。标有多个源的海报可以直接按确认键进入详情，长按确认键可选择其他源。使用自定义配置时仍只搜索该配置内的站点。
+v0.1.8 新增片名纠错。试试搜「阿妈的情书」。如果片源收录了《给阿嬷的情书》，即使把「嬷」写成了「妈」，也有机会找到它。 至少包含四个汉字的中文片名支持部分单字纠错，优先匹配原词。
+
+OpenTV 会合并标有不同清晰度、配音或已知别名的同一作品，保留不同年份、不同季和上下部。打开「设置」可查看当前应用以 32 位还是 64 位运行。搜索会按需向每个站点发出最多三次请求。标有多个源的海报可以直接按确认键进入详情，长按确认键可选择其他源。使用自定义配置时仍只搜索该配置内的站点。
 
 准备 JDK 17、Android SDK Platform 35、Build Tools 34.0.0，设置 `ANDROID_HOME` 或在本目录的 `local.properties` 指定 `sdk.dir`。在本目录运行以下命令。macOS 或 Linux 下使用 `./gradlew`。
 

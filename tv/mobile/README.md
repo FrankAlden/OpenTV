@@ -1,6 +1,6 @@
 # OpenTV 安卓手机版
 
-[下载手机版 v0.1.7 APK](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.7.apk) · [SHA-256 校验值](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.7.apk.sha256) · [扫码安装](https://frankalden.github.io/OpenTV/#mobile-guide) · [电视版](../)
+[下载手机版 v0.1.8 APK](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.8.apk) · [SHA-256 校验值](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.8.apk.sha256) · [扫码安装](https://frankalden.github.io/OpenTV/#mobile-guide) · [电视版](../)
 
 适用于 Android 6.0 及以上手机。应用 ID 为 `io.github.frankalden.opentv.mobile`。手机版、电视版各自保存配置、观看进度、搜索词和收藏，可以同时安装。
 
@@ -15,7 +15,9 @@
 
 与电视版共用[默认配置](../app/src/main/assets/default.json)。搜索词会发送到当前配置的站点。海报、节目和直播均由第三方提供，可能消耗移动流量。请使用可信配置和有权访问的内容。
 
-v0.1.7 会将同一作品的多个来源合并到一张海报，识别部分别名、清晰度、配音和季数写法。翻拍、不同季和上下部仍会分开。搜索时按需用别名或短词补查，每个站点最多请求三次。轻点海报进入详情，长按有多个源的海报可选择其他源。升级保留自定义配置。
+v0.1.8 新增片名纠错。试试搜「阿妈的情书」。如果片源收录了《给阿嬷的情书》，即使把「嬷」写成了「妈」，也有机会找到它。 至少包含四个汉字的中文片名支持部分单字纠错，优先匹配原词。
+
+OpenTV 会将同一作品的多个来源合并到一张海报，识别部分别名、清晰度、配音和季数写法。翻拍、不同季和上下部仍会分开。搜索时按需用别名或短词补查，每个站点最多请求三次。轻点海报进入详情，长按有多个源的海报可选择其他源。升级保留自定义配置。
 
 ## 应用内更新（从 0.1.2 开始）
 

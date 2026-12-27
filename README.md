@@ -10,14 +10,14 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.7/OpenTV-Mobile-v0.1.7.apk"><img src="assets/download-mobile.svg" width="238" alt="下载 OpenTV 安卓手机版 APK，4.31 MB"></a>
+  <a href="https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.8/OpenTV-Mobile-v0.1.8.apk"><img src="assets/download-mobile.svg" width="238" alt="下载 OpenTV 安卓手机版 APK，4.31 MB"></a>
   &nbsp;
-  <a href="https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.7/OpenTV-TV-v0.1.7.apk"><img src="assets/download-tv.svg" width="238" alt="下载 OpenTV 安卓电视版 APK，32 位和 64 位通用，4.27 MB"></a>
+  <a href="https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.8/OpenTV-TV-v0.1.8.apk"><img src="assets/download-tv.svg" width="238" alt="下载 OpenTV 安卓电视版 APK，32 位和 64 位通用，4.27 MB"></a>
 </p>
 <p align="center">
-  <a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.7/OpenTV-v0.1.7-Windows-x64-Setup.exe"><img src="assets/download-setup.svg" width="238" alt="下载 Windows x64 安装包"></a>
+  <a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.8/OpenTV-v0.1.8-Windows-x64-Setup.exe"><img src="assets/download-setup.svg" width="238" alt="下载 Windows x64 安装包"></a>
   &nbsp;
-  <a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.7/OpenTV-v0.1.7-Windows-x64.zip"><img src="assets/download-zip.svg" width="238" alt="下载 Windows x64 免安装版 ZIP"></a>
+  <a href="https://github.com/FrankAlden/OpenTV/releases/download/v0.1.8/OpenTV-v0.1.8-Windows-x64.zip"><img src="assets/download-zip.svg" width="238" alt="下载 Windows x64 免安装版 ZIP"></a>
 </p>
 
 <p align="center">
@@ -31,7 +31,13 @@
 
 ## 下载与安装
 
-### 搜索结果合并与选源（v0.1.7）
+### 片名纠错（v0.1.8）
+
+试试搜「阿妈的情书」。如果片源收录了《给阿嬷的情书》，即使把「嬷」写成了「妈」，也有机会找到它。
+
+OpenTV 先搜索原词。对于包含至少四个汉字的中文片名，结果不足时会尝试相近的片名，或用片名的开头、结尾补查。支持部分单字纠错，数字、季数和上下部标记会保留。相似片名不会仅因相差一个字就合并。每个影视源最多查询三次，原词和补查词只发给已启用的站点。
+
+### 搜索结果合并与选源
 
 试试直接搜「哈利波特」。省略间隔号或空格也能匹配，输入年份可以优先找对应版本。搜索支持部分中英文别名，并把正片排在预告和解说前面。
 
@@ -55,16 +61,16 @@ Windows 默认订阅为央视和卫视补充了两个公开列表。线路体检
 
 **Windows 老用户升级**　v0.1.3 起可点击版本号检查更新。请从发布页手动下载安装，升级前退出 OpenTV 并备份程序目录里的 `data` 文件夹。安装版使用原安装目录，便携版解压到新目录后复制旧版的 `data` 文件夹。
 
-安卓手机选 **Mobile**，安卓电视和盒子选 **TV**。两个版本均为 **v0.1.7**，支持 Android 6.0 及以上。电脑版 **v0.1.7** 支持 Windows x64。
+安卓手机选 **Mobile**，安卓电视和盒子选 **TV**。两个版本均为 **v0.1.8**，支持 Android 6.0 及以上。电脑版 **v0.1.8** 支持 Windows x64。
 
 | 版本 | 怎样使用 | SHA-256 |
 | --- | --- | --- |
-| [安卓手机版 APK](https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.7/OpenTV-Mobile-v0.1.7.apk) | 用手机浏览器下载，打开 `OpenTV-Mobile-v0.1.7.apk`，按系统提示安装。也可从[官网直接下载](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.7.apk)。 | [手机版校验值](https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.7/OpenTV-Mobile-v0.1.7.apk.sha256) |
-| [安卓电视版 APK（32 位和 64 位通用）](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.7/OpenTV-TV-v0.1.7.apk) | 电视浏览器直接下载，或把 APK 复制到 U 盘，在电视或盒子的文件管理器中打开安装。 | [APK 校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.7/OpenTV-TV-v0.1.7.apk.sha256) |
-| [中文安装版 EXE](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.7/OpenTV-v0.1.7-Windows-x64-Setup.exe) | 双击安装包，选择安装位置，完成后从开始菜单打开 OpenTV。 | [安装包校验值](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.7/OpenTV-v0.1.7-Windows-x64-Setup.exe.sha256) |
-| [免安装版 ZIP](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.7/OpenTV-v0.1.7-Windows-x64.zip) | 完整解压到可写的文件夹，双击 `OpenTV.exe`。 | [压缩包校验值](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.7/OpenTV-v0.1.7-Windows-x64.zip.sha256) |
+| [安卓手机版 APK](https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.8/OpenTV-Mobile-v0.1.8.apk) | 用手机浏览器下载，打开 `OpenTV-Mobile-v0.1.8.apk`，按系统提示安装。也可从[官网直接下载](https://frankalden.github.io/OpenTV/downloads/OpenTV-Mobile-v0.1.8.apk)。 | [手机版校验值](https://github.com/FrankAlden/OpenTV/releases/download/mobile-v0.1.8/OpenTV-Mobile-v0.1.8.apk.sha256) |
+| [安卓电视版 APK（32 位和 64 位通用）](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.8/OpenTV-TV-v0.1.8.apk) | 电视浏览器直接下载，或把 APK 复制到 U 盘，在电视或盒子的文件管理器中打开安装。 | [APK 校验值](https://github.com/FrankAlden/OpenTV/releases/download/tv-v0.1.8/OpenTV-TV-v0.1.8.apk.sha256) |
+| [中文安装版 EXE](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.8/OpenTV-v0.1.8-Windows-x64-Setup.exe) | 双击安装包，选择安装位置，完成后从开始菜单打开 OpenTV。 | [安装包校验值](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.8/OpenTV-v0.1.8-Windows-x64-Setup.exe.sha256) |
+| [免安装版 ZIP](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.8/OpenTV-v0.1.8-Windows-x64.zip) | 完整解压到可写的文件夹，双击 `OpenTV.exe`。 | [压缩包校验值](https://github.com/FrankAlden/OpenTV/releases/download/v0.1.8/OpenTV-v0.1.8-Windows-x64.zip.sha256) |
 
-如果直链打不开，请在[手机版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/mobile-v0.1.7)、[电视版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.7) 或[电脑版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/v0.1.7) 的 **Assets** 中选安装包。GitHub 的 **Code / Download ZIP** 下载的是项目源代码。
+如果直链打不开，请在[手机版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/mobile-v0.1.8)、[电视版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/tv-v0.1.8) 或[电脑版发布页](https://github.com/FrankAlden/OpenTV/releases/tag/v0.1.8) 的 **Assets** 中选安装包。GitHub 的 **Code / Download ZIP** 下载的是项目源代码。
 
 <details>
 <summary>如何核对下载文件？</summary>
@@ -72,10 +78,10 @@ Windows 默认订阅为央视和卫视补充了两个公开列表。线路体检
 手机版和电视版 APK 均已签名。电脑版安装包尚未进行 Windows 代码签名。打开下载目录，在 PowerShell 运行对应命令，把输出的 SHA-256 与上表中的校验值比对。若不一致，请勿运行。
 
 ```powershell
-Get-FileHash .\OpenTV-Mobile-v0.1.7.apk -Algorithm SHA256
-Get-FileHash .\OpenTV-TV-v0.1.7.apk -Algorithm SHA256
-Get-FileHash .\OpenTV-v0.1.7-Windows-x64-Setup.exe -Algorithm SHA256
-Get-FileHash .\OpenTV-v0.1.7-Windows-x64.zip -Algorithm SHA256
+Get-FileHash .\OpenTV-Mobile-v0.1.8.apk -Algorithm SHA256
+Get-FileHash .\OpenTV-TV-v0.1.8.apk -Algorithm SHA256
+Get-FileHash .\OpenTV-v0.1.8-Windows-x64-Setup.exe -Algorithm SHA256
+Get-FileHash .\OpenTV-v0.1.8-Windows-x64.zip -Algorithm SHA256
 ```
 
 </details>
@@ -141,7 +147,7 @@ npm.cmd ci --ignore-scripts
 node scripts/build-opentv.mjs "C:\path\to\TVBox Desktop"
 ```
 
-v0.1.7 的构建输出位于 `dist/OpenTV-v0.1.7-Windows-x64/`。可以运行 `node scripts/test-windows-search.mjs dist/OpenTV-v0.1.7-Windows-x64` 离线验证搜索、分组和配置迁移。
+v0.1.8 的构建输出位于 `dist/OpenTV-v0.1.8-Windows-x64/`。可以运行 `node scripts/test-windows-search.mjs dist/OpenTV-v0.1.8-Windows-x64` 离线验证搜索、分组和配置迁移。
 
 三端使用同一份[默认影视源清单](tv/app/src/main/assets/default.json)和[片名别名表](tv/app/src/main/assets/search-aliases.json)。搜索会先提交原词，必要时用别名或片名的一部分补查，每个启用的站点最多请求三次。搜索词和补查词会发给这些站点。年份、类型明确的同名结果可合并选源，预告和解说单独显示。Windows 仅自动迁移内容与旧版内置文件完全相同的已启用预设，手动修改过的配置保持原样。
 
