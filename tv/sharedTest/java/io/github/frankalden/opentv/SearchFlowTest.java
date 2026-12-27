@@ -47,6 +47,11 @@ public class SearchFlowTest {
                     response.setBodyDelay(850,TimeUnit.MILLISECONDS);
                     list="{\"vod_id\":\"4\",\"vod_name\":\"旧搜索\"}";
                 }
+                boolean second=request.getPath().startsWith("/second");
+                if((!second&&"阿嬷的情书".equals(q))||(second&&"的情书".equals(q))){
+                    list="{\"vod_id\":\"5\",\"vod_name\":\"给阿嬷的情书\",\"vod_year\":\"2026\",\"type_name\":\"剧情片\"}"
+                        +",{\"vod_id\":\"6\",\"vod_name\":\"陌生人的情书\"}";
+                }
                 return response.setBody("{\"list\":["+list+"]}");
             }
         });
@@ -61,6 +66,24 @@ public class SearchFlowTest {
         if(db!=null)db.resetConfig();
         ReleaseUpdate.feed=null;
         server.shutdown();
+    }
+    @Test public void correctedAndFragmentQueriesShareOnePoster() throws Exception {
+        String activity=app.getPackageName().endsWith("mobile.debug")?"PhoneHome":"MainActivity";
+        Intent intent=new Intent(app,Class.forName("io.github.frankalden.opentv."+activity));
+        try(ActivityScenario<MainActivity> screen=ActivityScenario.launch(intent)){
+            screen.onActivity(a->{a.open(MainActivity.SEARCH);a.term="阿妈的情书";a.runSearch(a.term);});
+            AtomicBoolean done=new AtomicBoolean();
+            for(int i=0;i<120&&!done.get();i++){
+                screen.onActivity(a->done.set(a.results.size()==1&&a.results.choices(0).size()==2));
+                SystemClock.sleep(50);
+            }
+            screen.onActivity(a->{
+                assertEquals("阿妈的情书",a.term);
+                assertEquals(1,a.results.size());
+                assertEquals("给阿嬷的情书",a.results.get(0).name);
+                assertEquals("2026 电影 · 2 源",a.results.caption(0));
+            });
+        }
     }
     @Test public void staleQueryAndRankedResults() throws Exception {
         String activity=app.getPackageName().endsWith("mobile.debug")?"PhoneHome":"MainActivity";

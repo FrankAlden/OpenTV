@@ -75,6 +75,48 @@ public class VodSearchTest {
             p.items.add(item("1","哈利波特","2001","剧情片"));return p;
         },()->true).size());
     }
+    @Test public void sharedTypoCases()throws Exception{
+        JSONArray cases=new JSONArray(new String(Files.readAllBytes(Paths.get("src/test/resources/search-typos.json")),java.nio.charset.StandardCharsets.UTF_8));
+        for(int i=0;i<cases.length();i++){
+            JSONArray row=cases.getJSONArray(i);
+            String q=row.getString(0),name=row.getString(1);
+            boolean accepted=!row.isNull(2);
+            List<String> calls=new ArrayList<>();
+            List<VodSearch.Hit> hits=plan(q).search((word,budget)->{
+                calls.add(word);
+                Catalog.Page p=new Catalog.Page();
+                if(!accepted||name.contains(word))p.items.add(item("1",name,"2026","剧情片"));
+                return p;
+            },()->true);
+            assertEquals(q+" → "+name,accepted?1:0,hits.size());
+            assertEquals(q,calls.get(0));
+            assertTrue(calls.size()<=3);
+            assertEquals(calls.size(),new HashSet<>(calls).size());
+            if(accepted)assertTrue(q+" → "+calls,calls.contains(row.getString(2)));
+            if(q.equals(name))assertEquals(1,calls.size());
+        }
+    }
+    @Test public void typoPriorityAndFallback()throws Exception{
+        VodSearch search=plan("阿妈的情书");
+        assertEquals(Arrays.asList("阿妈的情书","阿嬷的情书","的情书"),search.requests);
+        Catalog.Page both=new Catalog.Page();
+        both.items.add(item("1","给阿嬷的情书","2026","剧情片"));
+        both.items.add(item("2","阿妈的情书","2026","剧情片"));
+        List<VodSearch.Hit> hits=search.search((word,budget)->both,()->true);
+        Collections.sort(hits);
+        assertEquals(2,hits.size());
+        assertEquals("2",hits.get(0).item.id);
+        assertEquals(1,search.search((word,budget)->{
+            if(word.equals("阿嬷的情书"))throw new java.io.IOException();
+            Catalog.Page p=new Catalog.Page();
+            if(word.equals("的情书"))p.items.add(both.items.get(0));
+            return p;
+        },()->true).size());
+        VodSearch.Aliases ambiguous=new VodSearch.Aliases("[[\"春风夜雨\"],[\"春风细雨\"]]");
+        assertEquals("",ambiguous.correction("春风喜雨"));
+        java.util.concurrent.atomic.AtomicBoolean active=new java.util.concurrent.atomic.AtomicBoolean(true);
+        assertTrue(search.search((word,budget)->{active.set(false);return both;},active::get).isEmpty());
+    }
     @Test public void groupedSources()throws Exception{
         String name="哈利·波特与魔法石";
         Catalog.Item series=item("1",name+"2026","2026","欧美剧");

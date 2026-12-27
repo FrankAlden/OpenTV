@@ -11,6 +11,29 @@ export function createTitleSearch(groups) {
     for (const name of aliases.keys()) if (name.length > longest.length && s.startsWith(name)) longest=name;
     return longest ? aliases.get(longest)+s.slice(longest.length) : "";
   }
+  // Only a single Han substitution is recoverable. Numbers, parts and seasons
+  // are significant. A near match is never used as a grouping key.
+  const han=/[\u3400-\u9fff]/;
+  const part=/[零〇一二三四五六七八九十百千万两上下中前后终季集部篇章]/;
+  function oneTypo(a,b) {
+    if (a.length!==b.length) return false;
+    let changed=false;
+    for (let i=0;i<a.length;i++) {
+      if (a[i]===b[i]) continue;
+      if (changed || !han.test(a[i]) || !han.test(b[i]) || part.test(a[i]) || part.test(b[i])) return false;
+      changed=true;
+    }
+    return changed;
+  }
+  function correction(stem) {
+    let candidate="";
+    for (const name of aliases.keys()) {
+      if (!oneTypo(stem,name)) continue;
+      if (candidate && aliases.get(candidate)!==aliases.get(name)) return "";
+      candidate=name;
+    }
+    return candidate;
+  }
   function kind(s) {
     if (/纪录片|记录片/.test(s)) return "纪录片";
     if (s.includes("短剧")) return "短剧";
@@ -124,6 +147,7 @@ export function createTitleSearch(groups) {
     }
     return rows;
   }
+  const corrected=3, near=4;
   function plan(input) {
     const raw=String(input??"").trim(), simple=key(raw);
     const matchYear=simple.replace(edition,"").match(/^(.+?)((?:19|20)\d{2})年?$/);
@@ -133,27 +157,44 @@ export function createTitleSearch(groups) {
     const canonical=expand(stem);
     const needles=new Set([simple,stem,key(canonical)].filter(Boolean));
     const rewrite=Boolean(canonical&&canonical!==raw);
-    const variants=new Set([raw,canonical,stem]);
+    const fuzzy=/^[\u3400-\u9fff0-9]{4,32}$/.test(stem) && stem.replace(/\d/g,"").length>=4;
+    const guess=fuzzy && !canonical ? correction(stem) : "";
+    const full=guess ? aliases.get(guess) : "", fullKey=key(full);
+    // Short aliases may be the only substring indexed by a site. Prefer the
+    // original spelling first, then try the closest known title if unambiguous.
+    const variants=new Set([raw,canonical]);
+    if (guess) variants.add(guess===fullKey ? full : guess);
+    else variants.add(stem);
     const prefix=key(canonical)||stem;
-    if (/^[\u3400-\u9fff].{2,}/u.test(prefix)) variants.add(Array.from(prefix).slice(0,prefix.length>=6?3:2).join(""));
+    if (/^[\u3400-\u9fff].{2,}/u.test(prefix)) {
+      const n=prefix.length>=6?3:2;
+      // Disjoint ends leave at least one intact search term after a typo.
+      // They retrieve candidates only, never qualify a result on their own.
+      if (!guess) variants.add(Array.from(prefix).slice(0,n).join(""));
+      if (fuzzy) variants.add(stem.slice(-Math.min(3,stem.length-n)));
+    }
     else if(raw.indexOf(" ")>=3) variants.add(raw.split(" ")[0]);
     const requests=needles.size ? [...variants].filter(Boolean).slice(0,3) : [];
     const format=kind(raw), desired=quality(raw);
     function match(title) {
-      let score=3;
+      let score=Infinity;
       for (const n of needles) {
         if(title===n)return 0;
         if(title.startsWith(n))score=1;
         else if(title.includes(n))score=Math.min(2,score);
       }
-      return score;
+      if (score!==Infinity) return score;
+      if (guess && (title.startsWith(fullKey) || aliases.get(title)===full)) return corrected;
+      if (fuzzy && oneTypo(stem,title)) return near;
+      return Infinity;
     }
     function rank(v) {
       const info=metadata(v), title=key(v.vod_name);
       let m=Math.min(match(title),match(title.replace(edition,"")));
       if (info.year && title.endsWith(info.year)) m=Math.min(m,match(title.slice(0,-4)));
       if(m>0 && v.vod_sub)for(const a of v.vod_sub.split(/[/|,，、;；]+/,20)) m=Math.min(m,match(key(a)));
-      if(m===3)return Infinity;
+      if (fuzzy && !Number.isFinite(m)) m=match(title.replace(cut,""));
+      if (!Number.isFinite(m))return Infinity;
       const q=desired>=2 ? (info.q===desired?0:4) : info.q;
       const hint=(year&&year!==info.year?2:0)+(format&&format!==info.type?1:0);
       return q*100+hint*10+m;
@@ -168,13 +209,13 @@ export function createTitleSearch(groups) {
       if(budget<0.5 && index>0)break;
       let batch;
       try { batch=await request(term,index===0?Math.min(timeout,9):Math.min(budget,3.2)); }
-      catch (e) { if(index===0)throw e;break; }
+      catch (e) { if(index===0)throw e;continue; }
       if(!current())return [];
       for(const item of batch) {
         const score=p.rank(item);
         if(Number.isFinite(score)) hits.set(item.vod_id,{item,score});
       }
-      if((index!==0||!p.rewrite) && [...hits.values()].some(x=>x.score<=1))break;
+      if((index!==0||!p.rewrite) && [...hits.values()].some(x=>x.score<=1||x.score===corrected))break;
     }
     return [...hits.values()].sort((a,b)=>a.score-b.score || metadata(b.item).year.localeCompare(metadata(a.item).year))
       .slice(0,limit).map(h=>h.item);

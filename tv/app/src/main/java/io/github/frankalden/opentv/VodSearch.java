@@ -26,6 +26,22 @@ final class VodSearch {
     private static final Pattern NUMBER=Pattern.compile("\\d+$");
     private static final Pattern SERIES_SUFFIX=Pattern.compile("(?:电视剧版|剧版)$");
     private static final Pattern MOVIE_SUFFIX=Pattern.compile("电影版$");
+    private static final Pattern FUZZY_TITLE=Pattern.compile("[\\u3400-\\u9fff0-9]{4,32}");
+    private static final String PART="零〇一二三四五六七八九十百千万两上下中前后终季集部篇章";
+    private static boolean editable(char c){return c>='\u3400'&&c<='\u9fff'&&PART.indexOf(c)<0;}
+    // Keep the same substitution rule as the Windows worker. Never use it to
+    // decide which films share a poster or which season to play.
+    private static boolean oneTypo(String a,String b){
+        if(a.length()!=b.length())return false;
+        boolean changed=false;
+        for(int i=0;i<a.length();i++){
+            char x=a.charAt(i),y=b.charAt(i);
+            if(x==y)continue;
+            if(changed||!editable(x)||!editable(y))return false;
+            changed=true;
+        }
+        return changed;
+    }
     private static String clean(String s) { return Normalizer.normalize(s,Normalizer.Form.NFKC).trim(); }
     static String key(String s){return PUNCT.matcher(clean(s)).replaceAll("").toLowerCase(Locale.ROOT);}
     static String kind(String text){
@@ -194,6 +210,15 @@ final class VodSearch {
             for(String name:names.keySet())if(name.length()>best.length()&&base.startsWith(name))best=name;
             return best.isEmpty()?"":names.get(best)+base.substring(best.length());
         }
+        String correction(String stem){
+            String candidate="";
+            for(String name:names.keySet()){
+                if(!oneTypo(stem,name))continue;
+                if(!candidate.isEmpty()&&!names.get(name).equals(names.get(candidate)))return "";
+                candidate=name;
+            }
+            return candidate;
+        }
         // Unlike query expansion, a partial franchise prefix is not proof of identity.
         String title(String name){
             String exact=names.get(name);
@@ -208,6 +233,8 @@ final class VodSearch {
     final List<String> requests=new ArrayList<>();
     final Set<String> needles=new LinkedHashSet<>();
     final String year,format,canonical;
+    private static final int CORRECTED=3, NEAR=4;
+    private final String fuzzyStem,full,fullKey;
     final int desired;
     final boolean rewrite;
     VodSearch(String input,Aliases dict){
@@ -228,28 +255,37 @@ final class VodSearch {
         if(!canonical.isEmpty())needles.add(key(canonical));
         needles.remove("");
         rewrite=!canonical.isEmpty()&&!raw.equals(canonical);
+        fuzzyStem=FUZZY_TITLE.matcher(stem).matches()&&stem.replaceAll("[0-9]","").length()>=4?stem:"";
+        String guess=!fuzzyStem.isEmpty()&&canonical.isEmpty()?dict.correction(stem):"";
+        full=guess.isEmpty()?"":dict.names.get(guess);
+        fullKey=key(full);
         if(needles.isEmpty())return;
         LinkedHashSet<String> variants=new LinkedHashSet<>();
         variants.add(raw);
         if(rewrite)variants.add(canonical);
-        variants.add(stem);
-        // A prefix can find names split by punctuation even when there is no alias entry.
+        variants.add(guess.isEmpty()?stem:guess.equals(fullKey)?full:guess);
+        // Use both ends when no correction is known. A typo can spoil only one
+        // of these disjoint fragments; neither fragment is a match by itself.
         String prefix=canonical.isEmpty()?stem:key(canonical);
         if(prefix.matches("[\\u3400-\\u9fff].{2,}")){
             int n=prefix.length()>=6?3:2;
-            if(!Character.isHighSurrogate(prefix.charAt(n-1)))variants.add(prefix.substring(0,n));
+            if(guess.isEmpty()&&!Character.isHighSurrogate(prefix.charAt(n-1)))variants.add(prefix.substring(0,n));
+            if(!fuzzyStem.isEmpty())variants.add(stem.substring(Math.max(n,stem.length()-3)));
         }else if(raw.indexOf(' ')>=3)variants.add(raw.substring(0,raw.indexOf(' ')));
         for(String q:variants)if(requests.size()<3&&!q.isEmpty())requests.add(q);
     }
 
     private int match(String value){
-        int score=3;
+        int score=Integer.MAX_VALUE;
         for(String n:needles){
             if(value.equals(n))return 0;
             if(value.startsWith(n))score=1;
             else if(value.contains(n))score=Math.min(score,2);
         }
-        return score;
+        if(score!=Integer.MAX_VALUE)return score;
+        if(!full.isEmpty()&&(value.startsWith(fullKey)||full.equals(aliases.names.get(value))))return CORRECTED;
+        if(!fuzzyStem.isEmpty()&&oneTypo(fuzzyStem,value))return NEAR;
+        return Integer.MAX_VALUE;
     }
     private Hit rank(Catalog.Item v) {
         String title=key(v.name);
@@ -259,7 +295,8 @@ final class VodSearch {
         if(match>0&&!v.aliases.isEmpty()){
             for(String alias:ALIAS_SPLIT.split(v.aliases,20))match=Math.min(match,match(key(alias)));
         }
-        if(match>2)return null;
+        if(!fuzzyStem.isEmpty()&&match==Integer.MAX_VALUE)match=match(CUT.matcher(title).replaceFirst(""));
+        if(match==Integer.MAX_VALUE)return null;
         String text=v.name+" "+v.type+" "+v.tag;
         int quality=quality(text,v.tag);
         if(desired>=2)quality=quality==desired?0:4;
@@ -292,11 +329,12 @@ final class VodSearch {
             if(remaining<500)break;
             Catalog.Page page;
             try{page=fetch.get(requests.get(i),i==0?remaining:Math.min(3200,remaining));}
-            catch(Exception e){if(i==0)throw e;break;}
+            catch(Exception e){if(i==0)throw e;continue;}
+            if(!current.call())return new ArrayList<>();
             for(Catalog.Item v:page.items){
                 Hit hit=rank(v);
                 if(hit==null)continue;
-                if(hit.rank<=1)found=true;
+                if(hit.rank<=1||hit.rank==CORRECTED)found=true;
                 hits.put(v.key(),hit);
             }
             if(found&&!(i==0&&rewrite))break;

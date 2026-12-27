@@ -51,6 +51,31 @@ assert.equal(client.plan("海上日出").rank({...movie,vod_sub:"日出 / 海上
 assert.ok(client.plan(title+"2001").rank(movie)<client.plan(title+"2001").rank(series));
 assert.equal((await client.query("取消",30,20,()=>assert.fail(),()=>false)).length,0);
 assert.equal((await client.query("哈利波特",30,20,async t=>{if(t.includes("·"))throw Error("timeout");return [movie];},()=>true)).length,1);
+const typos=JSON.parse(fs.readFileSync(new URL("../tv/app/src/test/resources/search-typos.json",import.meta.url)));
+for (const [query,name,term] of typos) {
+  const seen=[], target=film(1,name,2026,"剧情片");
+  const results=await client.query(query,30,9,async wd=>{
+    seen.push(wd);
+    // Test literal retrieval for hits and a noisy source for rejected rows.
+    return term===null || name.includes(wd) ? [target] : [];
+  },()=>true);
+  assert.equal(results.length,term===null?0:1,query+" → "+name);
+  assert.equal(seen[0],query);
+  assert.ok(seen.length<=3 && new Set(seen).size===seen.length);
+  if(term)assert.ok(seen.includes(term),query+" → "+seen);
+  if(query===name)assert.equal(seen.length,1);
+}
+const typo="阿妈的情书", letter=film(7,"给阿嬷的情书",2026,"剧情片");
+const literal=film(8,typo,2026,"剧情片");
+assert.deepEqual(await client.query(typo,30,9,async()=>[letter,literal],()=>true),[literal,letter]);
+assert.deepEqual(client.plan(typo).requests,[typo,"阿嬷的情书","的情书"]);
+assert.deepEqual(await client.query(typo,30,9,async t=>{
+  if(t==="阿嬷的情书")throw Error("timeout");
+  return t==="的情书"?[letter,unrelated]:[];
+},()=>true),[letter]);
+assert.ok(!createTitleSearch([["春风夜雨"],["春风细雨"]]).plan("春风喜雨").requests.includes("春风夜雨"));
+let active=true;
+assert.deepEqual(await client.query(typo,30,9,async()=>{active=false;return [letter];},()=>active),[]);
 assert.equal(sites.length,8);
 assert.equal(new Set([...sites,...extras.sites].map(s=>s.api)).size,sites.length+extras.sites.length);
 assert.ok([...sites,...extras.sites].every(s=>s.api.startsWith("https://")&&!/wujinapi|qlys|zuidapi/.test(s.api)));
@@ -123,7 +148,7 @@ const api=vm.runInNewContext(program+"\n({searchAll,cancelSearch})",{
   getSites:async()=>sites.map(s=>({...s,type:3,enabled:true,searchable:true})),
   getSettings:async()=>({timeout:20,concurrency:4}),resolveHeader:async()=>({}),
   buildCmsUrl:(site,q)=>q.wd,fetchText:async word=>{calls.push(word);return word;},
-  parseLooseJson:word=>({list:word==="哈利·波特"?list:[unrelated]}),absolutize:s=>s,
+  parseLooseJson:word=>({list:word==="哈利·波特"?list:word==="阿嬷的情书"?[letter,unrelated]:[unrelated]}),absolutize:s=>s,
   isCmsOk:()=>true,asArray:s=>s
 });
 const found=await api.searchAll("哈利波特剧场版");
@@ -133,6 +158,14 @@ assert.ok(found.results.every(r=>r.ok&&r.list.length===4&&r.list[0].vod_id==="2"
 assert.equal(calls.length,16);
 const render=vm.runInNewContext(region(ui,"const COMMENTARY_RE =","const libraryKey =")+
     region(ui,"const openTvTitles=","let toastSeq =")+"\n({mergeResults,findSourceGroup})");
+calls.length=0;
+const recovered=await api.searchAll(typo);
+assert.equal(calls.length,16);
+const posters=render.mergeResults(recovered.results,{keyword:typo}).merged;
+assert.equal(posters.length,1);
+assert.equal(posters[0].vod_name,letter.vod_name);
+assert.equal(posters[0].allSiteKeys.length,8);
+console.log("PASS",typos.length,"shared typo cases, fallback, priority and packaged multi-site retrieval.");
 const data=[{list:[movie,series,review,preview]},{list:[second]}];
 const merged=render.mergeResults(data,{keyword:"哈利波特剧场版"});
 assert.equal(merged.hidden,1);
