@@ -51,6 +51,8 @@ h1 span { color: var(--mint); letter-spacing: -.055em }
 .primary, .tv-install { color: #052120; background: var(--mint); box-shadow: 0 7px 36px #47e9c027 }
 .primary:hover, .tv-install:hover { background: #aaffea; transform: translateY(-2px) }
 .tv-download, .phone-download { border: 1px solid #bfece0a1; background: #0a202eb8; backdrop-filter: blur(12px) }
+.actions .tv-download { padding-block: .45rem; line-height: 1.3; text-align: center }
+.tv-download small { display: block; margin-top: .12rem; font-size: .76em; font-weight: 500; color: #cbe5f7 }
 .meta { margin-top: 1.15rem; font-size: .91rem; color: #ccdae7; gap: .6rem 1.35rem; letter-spacing: .01em; flex-wrap: wrap }
 .meta a { white-space: nowrap }
 .meta a, .quiet, article a, .faq-list a { text-decoration: underline; text-decoration-color: #96bbca78; text-underline-offset: .3em }
